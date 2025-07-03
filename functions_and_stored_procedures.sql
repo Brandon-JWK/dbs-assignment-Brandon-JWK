@@ -5,7 +5,7 @@
 -- Dumped from database version 17.5
 -- Dumped by pg_dump version 17.5
 
--- Started on 2025-07-03 22:35:51
+-- Started on 2025-07-04 00:06:18
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -163,11 +163,11 @@ $$;
 
 
 --
--- TOC entry 251 (class 1255 OID 16585)
+-- TOC entry 250 (class 1255 OID 16595)
 -- Name: get_age_group_spending(text, numeric, numeric); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.get_age_group_spending(gender_param text, min_total_spending numeric, min_member_spending numeric) RETURNS TABLE(age_group text, total_spending numeric, member_count integer)
+CREATE FUNCTION public.get_age_group_spending(gender_param text, min_member_spending numeric, min_total_spending numeric) RETURNS TABLE(age_group text, total_spending numeric, member_count integer)
     LANGUAGE plpgsql
     AS $$
 BEGIN
@@ -178,14 +178,12 @@ BEGIN
         COUNT(*)::INT AS member_count
     FROM (
         SELECT 
-            m.id AS member_id,
             CASE
-                WHEN EXTRACT(YEAR FROM AGE(CURRENT_DATE, m.dob)) BETWEEN 0 AND 18 THEN '0-18'
                 WHEN EXTRACT(YEAR FROM AGE(CURRENT_DATE, m.dob)) BETWEEN 19 AND 25 THEN '19-25'
                 WHEN EXTRACT(YEAR FROM AGE(CURRENT_DATE, m.dob)) BETWEEN 26 AND 35 THEN '26-35'
                 WHEN EXTRACT(YEAR FROM AGE(CURRENT_DATE, m.dob)) BETWEEN 36 AND 45 THEN '36-45'
                 WHEN EXTRACT(YEAR FROM AGE(CURRENT_DATE, m.dob)) BETWEEN 46 AND 60 THEN '46-60'
-                ELSE '60+'
+                ELSE NULL
             END AS computed_age_group,
             SUM(soi.quantity * p.unit_price) AS member_spent
         FROM member m
@@ -197,34 +195,9 @@ BEGIN
         GROUP BY m.id, m.dob
         HAVING SUM(soi.quantity * p.unit_price) >= min_member_spending
     ) AS grouped
+    WHERE grouped.computed_age_group IS NOT NULL
     GROUP BY grouped.computed_age_group
     HAVING SUM(grouped.member_spent) >= min_total_spending;
-END;
-$$;
-
-
---
--- TOC entry 250 (class 1255 OID 16587)
--- Name: get_average_order_value_per_member(); Type: FUNCTION; Schema: public; Owner: -
---
-
-CREATE FUNCTION public.get_average_order_value_per_member() RETURNS TABLE(member_id integer, username text, total_orders integer, total_spent numeric, average_order_value numeric)
-    LANGUAGE plpgsql
-    AS $$
-BEGIN
-    RETURN QUERY
-    SELECT 
-        m.id AS member_id,
-        m.username::TEXT,
-        COUNT(DISTINCT so.id)::INT AS total_orders,
-        SUM(soi.quantity * p.unit_price) AS total_spent,
-        (SUM(soi.quantity * p.unit_price) / COUNT(DISTINCT so.id)) AS average_order_value
-    FROM member m
-    JOIN sale_order so ON so.member_id = m.id
-    JOIN sale_order_item soi ON soi.sale_order_id = so.id
-    JOIN product p ON p.id = soi.product_id
-    WHERE so.status = 'COMPLETED'
-    GROUP BY m.id, m.username;
 END;
 $$;
 
@@ -306,7 +279,7 @@ $$;
 
 
 --
--- TOC entry 253 (class 1255 OID 16594)
+-- TOC entry 251 (class 1255 OID 16594)
 -- Name: get_sale_order_summary(text, text, text, date, date, text); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -360,11 +333,11 @@ $$;
 
 
 --
--- TOC entry 252 (class 1255 OID 16586)
+-- TOC entry 252 (class 1255 OID 16596)
 -- Name: get_top_selling_products(integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.get_top_selling_products(limit_count integer DEFAULT 10) RETURNS TABLE(product_id integer, product_name text, product_type text, total_units_sold integer, total_revenue numeric)
+CREATE FUNCTION public.get_top_selling_products(limit_count integer) RETURNS TABLE(product_id integer, name text, product_type text, total_units_sold integer, total_revenue numeric)
     LANGUAGE plpgsql
     AS $$
 BEGIN
@@ -449,7 +422,7 @@ CREATE SEQUENCE public.comment_id_seq
 
 
 --
--- TOC entry 4975 (class 0 OID 0)
+-- TOC entry 4974 (class 0 OID 0)
 -- Dependencies: 229
 -- Name: comment_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
@@ -488,7 +461,7 @@ CREATE SEQUENCE public.member_id_seq
 
 
 --
--- TOC entry 4976 (class 0 OID 0)
+-- TOC entry 4975 (class 0 OID 0)
 -- Dependencies: 218
 -- Name: member_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
@@ -522,7 +495,7 @@ CREATE SEQUENCE public.member_role_id_seq
 
 
 --
--- TOC entry 4977 (class 0 OID 0)
+-- TOC entry 4976 (class 0 OID 0)
 -- Dependencies: 220
 -- Name: member_role_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
@@ -563,7 +536,7 @@ CREATE SEQUENCE public.product_id_seq
 
 
 --
--- TOC entry 4978 (class 0 OID 0)
+-- TOC entry 4977 (class 0 OID 0)
 -- Dependencies: 222
 -- Name: product_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
@@ -602,7 +575,7 @@ CREATE SEQUENCE public.review_id_seq
 
 
 --
--- TOC entry 4979 (class 0 OID 0)
+-- TOC entry 4978 (class 0 OID 0)
 -- Dependencies: 227
 -- Name: review_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
@@ -638,7 +611,7 @@ CREATE SEQUENCE public.sale_order_id_seq
 
 
 --
--- TOC entry 4980 (class 0 OID 0)
+-- TOC entry 4979 (class 0 OID 0)
 -- Dependencies: 224
 -- Name: sale_order_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
@@ -674,7 +647,7 @@ CREATE SEQUENCE public.sale_order_item_id_seq
 
 
 --
--- TOC entry 4981 (class 0 OID 0)
+-- TOC entry 4980 (class 0 OID 0)
 -- Dependencies: 226
 -- Name: sale_order_item_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
@@ -683,7 +656,7 @@ ALTER SEQUENCE public.sale_order_item_id_seq OWNED BY public.sale_order_item.id;
 
 
 --
--- TOC entry 4793 (class 2604 OID 16550)
+-- TOC entry 4792 (class 2604 OID 16550)
 -- Name: comment id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -691,7 +664,7 @@ ALTER TABLE ONLY public.comment ALTER COLUMN id SET DEFAULT nextval('public.comm
 
 
 --
--- TOC entry 4784 (class 2604 OID 16480)
+-- TOC entry 4783 (class 2604 OID 16480)
 -- Name: member id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -699,7 +672,7 @@ ALTER TABLE ONLY public.member ALTER COLUMN id SET DEFAULT nextval('public.membe
 
 
 --
--- TOC entry 4785 (class 2604 OID 16481)
+-- TOC entry 4784 (class 2604 OID 16481)
 -- Name: member_role id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -707,7 +680,7 @@ ALTER TABLE ONLY public.member_role ALTER COLUMN id SET DEFAULT nextval('public.
 
 
 --
--- TOC entry 4786 (class 2604 OID 16482)
+-- TOC entry 4785 (class 2604 OID 16482)
 -- Name: product id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -715,7 +688,7 @@ ALTER TABLE ONLY public.product ALTER COLUMN id SET DEFAULT nextval('public.prod
 
 
 --
--- TOC entry 4791 (class 2604 OID 16527)
+-- TOC entry 4790 (class 2604 OID 16527)
 -- Name: review id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -723,7 +696,7 @@ ALTER TABLE ONLY public.review ALTER COLUMN id SET DEFAULT nextval('public.revie
 
 
 --
--- TOC entry 4789 (class 2604 OID 16483)
+-- TOC entry 4788 (class 2604 OID 16483)
 -- Name: sale_order id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -731,7 +704,7 @@ ALTER TABLE ONLY public.sale_order ALTER COLUMN id SET DEFAULT nextval('public.s
 
 
 --
--- TOC entry 4790 (class 2604 OID 16484)
+-- TOC entry 4789 (class 2604 OID 16484)
 -- Name: sale_order_item id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -739,7 +712,7 @@ ALTER TABLE ONLY public.sale_order_item ALTER COLUMN id SET DEFAULT nextval('pub
 
 
 --
--- TOC entry 4815 (class 2606 OID 16555)
+-- TOC entry 4814 (class 2606 OID 16555)
 -- Name: comment comment_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -748,7 +721,7 @@ ALTER TABLE ONLY public.comment
 
 
 --
--- TOC entry 4797 (class 2606 OID 16486)
+-- TOC entry 4796 (class 2606 OID 16486)
 -- Name: member member_email_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -757,7 +730,7 @@ ALTER TABLE ONLY public.member
 
 
 --
--- TOC entry 4799 (class 2606 OID 16488)
+-- TOC entry 4798 (class 2606 OID 16488)
 -- Name: member member_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -766,7 +739,7 @@ ALTER TABLE ONLY public.member
 
 
 --
--- TOC entry 4803 (class 2606 OID 16490)
+-- TOC entry 4802 (class 2606 OID 16490)
 -- Name: member_role member_role_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -775,7 +748,7 @@ ALTER TABLE ONLY public.member_role
 
 
 --
--- TOC entry 4801 (class 2606 OID 16492)
+-- TOC entry 4800 (class 2606 OID 16492)
 -- Name: member member_username_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -784,7 +757,7 @@ ALTER TABLE ONLY public.member
 
 
 --
--- TOC entry 4811 (class 2606 OID 16535)
+-- TOC entry 4810 (class 2606 OID 16535)
 -- Name: review one_review_per_product_per_member; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -793,7 +766,7 @@ ALTER TABLE ONLY public.review
 
 
 --
--- TOC entry 4805 (class 2606 OID 16494)
+-- TOC entry 4804 (class 2606 OID 16494)
 -- Name: product product_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -802,7 +775,7 @@ ALTER TABLE ONLY public.product
 
 
 --
--- TOC entry 4813 (class 2606 OID 16533)
+-- TOC entry 4812 (class 2606 OID 16533)
 -- Name: review review_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -811,7 +784,7 @@ ALTER TABLE ONLY public.review
 
 
 --
--- TOC entry 4809 (class 2606 OID 16496)
+-- TOC entry 4808 (class 2606 OID 16496)
 -- Name: sale_order_item sale_order_item_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -820,7 +793,7 @@ ALTER TABLE ONLY public.sale_order_item
 
 
 --
--- TOC entry 4807 (class 2606 OID 16498)
+-- TOC entry 4806 (class 2606 OID 16498)
 -- Name: sale_order sale_order_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -829,7 +802,7 @@ ALTER TABLE ONLY public.sale_order
 
 
 --
--- TOC entry 4822 (class 2606 OID 16556)
+-- TOC entry 4821 (class 2606 OID 16556)
 -- Name: comment comment_member_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -838,7 +811,7 @@ ALTER TABLE ONLY public.comment
 
 
 --
--- TOC entry 4823 (class 2606 OID 16566)
+-- TOC entry 4822 (class 2606 OID 16566)
 -- Name: comment comment_parent_comment_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -847,7 +820,7 @@ ALTER TABLE ONLY public.comment
 
 
 --
--- TOC entry 4824 (class 2606 OID 16561)
+-- TOC entry 4823 (class 2606 OID 16561)
 -- Name: comment comment_review_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -856,7 +829,7 @@ ALTER TABLE ONLY public.comment
 
 
 --
--- TOC entry 4816 (class 2606 OID 16499)
+-- TOC entry 4815 (class 2606 OID 16499)
 -- Name: member fk_member_role_id; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -865,7 +838,7 @@ ALTER TABLE ONLY public.member
 
 
 --
--- TOC entry 4818 (class 2606 OID 16504)
+-- TOC entry 4817 (class 2606 OID 16504)
 -- Name: sale_order_item fk_sale_order_item_product; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -874,7 +847,7 @@ ALTER TABLE ONLY public.sale_order_item
 
 
 --
--- TOC entry 4819 (class 2606 OID 16509)
+-- TOC entry 4818 (class 2606 OID 16509)
 -- Name: sale_order_item fk_sale_order_item_sale_order; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -883,7 +856,7 @@ ALTER TABLE ONLY public.sale_order_item
 
 
 --
--- TOC entry 4817 (class 2606 OID 16514)
+-- TOC entry 4816 (class 2606 OID 16514)
 -- Name: sale_order fk_sale_order_member; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -892,7 +865,7 @@ ALTER TABLE ONLY public.sale_order
 
 
 --
--- TOC entry 4820 (class 2606 OID 16536)
+-- TOC entry 4819 (class 2606 OID 16536)
 -- Name: review review_member_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -901,7 +874,7 @@ ALTER TABLE ONLY public.review
 
 
 --
--- TOC entry 4821 (class 2606 OID 16541)
+-- TOC entry 4820 (class 2606 OID 16541)
 -- Name: review review_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -909,7 +882,7 @@ ALTER TABLE ONLY public.review
     ADD CONSTRAINT review_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.product(id) ON DELETE CASCADE;
 
 
--- Completed on 2025-07-03 22:35:51
+-- Completed on 2025-07-04 00:06:18
 
 --
 -- PostgreSQL database dump complete
