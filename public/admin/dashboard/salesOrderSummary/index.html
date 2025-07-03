@@ -20,42 +20,49 @@
         -->
         <h1>Sales Order Summary</h1>
         <div>
-            <form class="search">
-                <label for="gender">Gender:</label>
-                <select name="gender" id="gender">
-                    <option value="">All</option>
-                    <option value="M">Male</option>
-                    <option value="F">Female</option>
-                </select>
+            <form class="search" style="display: flex; flex-direction: column; max-width: 400px; gap: 10px;">
 
-                <label for="ageGroup">Age Group:</label>
-                <select name="ageGroup" id="ageGroup">
-                    <option value="">All</option>
-                    <option value="19-25">19-25</option>
-                    <option value="26-35">26-35</option>
-                    <option value="36-45">36-45</option>
-                    <option value="46-60">46-60</option>
-                </select>
+                <div>
+                    <label><strong>Gender:</strong></label><br>
+                    <label><input type="radio" name="gender" value="M"> Male</label><br>
+                    <label><input type="radio" name="gender" value="F"> Female</label><br>
+                    <label><input type="radio" name="gender" value="" checked> All</label>
+                </div>
 
-                <label for="productType">Product Type:</label>
-                <select name="productType" id="productType">
-                    <option value="">All</option>
-                    <option value="Electronics">Electronics</option>
-                    <option value="Furniture">Furniture</option>
-                    <option value="Groceries">Books</option>
-                    <option value="Toys">Furniture</option>
-                    <option value="Accessories">Accessories</option>
-                    <option value="Home Goods">Home Goods</option>
-                    <option value="Home Decor">Home Decor</option>
-                </select>
+                <div>
+                    <label for="productType"><strong>Product Type:</strong></label><br>
+                    <select name="productType" id="productType">
+                        <option value="">All</option>
+                        <option value="Electronics">Electronics</option>
+                        <option value="Furniture">Furniture</option>
+                        <option value="Groceries">Books</option>
+                        <option value="Toys">Furniture</option>
+                        <option value="Accessories">Accessories</option>
+                        <option value="Home Goods">Home Goods</option>
+                        <option value="Home Decor">Home Decor</option>
+                    </select>
+                </div>
 
-                <label for="sortBy">Sort By:</label>
-                <select name="sortBy" id="sortBy">
-                    <option value="">Default (Member ID)</option>
-                    <option value="total_spent">Total Spent</option>
-                    <option value="total_orders">Total Orders</option>
-                    <option value="total_quantity">Total Quantity</option>
-                </select>
+                <div>
+                    <label for="ageGroup"><strong>Age Group:</strong></label><br>
+                    <select name="ageGroup" id="ageGroup">
+                        <option value="">All</option>
+                        <option value="19-25">19-25</option>
+                        <option value="26-35">26-35</option>
+                        <option value="36-45">36-45</option>
+                        <option value="46-60">46-60</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="sortBy"><strong>Sort By:</strong></label><br>
+                    <select name="sortBy" id="sortBy">
+                        <option value="">Default (Member ID)</option>
+                        <option value="total_spent">Total Spent</option>
+                        <option value="total_orders">Total Orders</option>
+                        <option value="total_quantity">Total Quantity</option>
+                    </select>
+                </div>
 
                 <button type="submit">Search</button>
             </form>
