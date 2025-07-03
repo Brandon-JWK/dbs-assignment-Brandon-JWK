@@ -1,0 +1,51 @@
+.filter-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2rem;
+    margin-bottom: 1rem;
+    align-items: flex-end;
+}
+
+.filter-item {
+    display: flex;
+    flex-direction: column;
+}
+
+.filter-radio-group {
+    display: flex;
+    gap: 1rem;
+}
+
+.filter-radio-group label {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+button {
+    height: 2.5rem;
+    padding: 0 1rem;
+}
+
+table {
+    width: 100%;
+    margin-top: 1rem;
+    border-collapse: collapse;
+}
+
+th, td {
+    padding: 0.75rem;
+    text-align: center;
+}
+
+thead {
+    background-color: #f4f4f4;
+    font-weight: bold;
+}
+
+input[type="number"] {
+    padding: 0.4rem;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    width: 150px;
+}
