@@ -12,7 +12,6 @@ router.use(jwtMiddleware.verifyToken, jwtMiddleware.verifyIsAdmin);
 router.get('/salesOrderSummary', membersController.retrieveSalesOrderSummary);
 router.get('/ageGroupSpending', membersController.retrieveAgeGroupSpending);
 router.get('/topSellingProducts', membersController.retrieveTopSellingProducts);
-router.get('/averageOrderValue', membersController.retrieveAverageOrderValue);
 
 
 

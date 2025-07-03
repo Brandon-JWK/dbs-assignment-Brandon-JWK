@@ -39,16 +39,11 @@ module.exports.retrieveSalesOrderSummary = function retrieveSalesOrderSummary({
 
 module.exports.getAgeGroupSpending = function getAgeGroupSpending({ gender = null, minTotalSpending = 0, minMemberSpending = 0 }) {
     const sql = `SELECT * FROM get_age_group_spending($1, $2, $3)`;
-    const values = [gender, minTotalSpending, minMemberSpending];
+    const values = [gender, minMemberSpending, minTotalSpending];
     return query(sql, values).then(result => result.rows);
 };
 
 module.exports.getTopSellingProducts = function getTopSellingProducts(limit = 10) {
     const sql = `SELECT * FROM get_top_selling_products($1)`;
     return query(sql, [limit]).then(result => result.rows);
-};
-
-module.exports.getAverageOrderValuePerMember = function getAverageOrderValuePerMember() {
-    const sql = `SELECT * FROM get_average_order_value_per_member()`;
-    return query(sql).then(result => result.rows);
 };

@@ -109,8 +109,8 @@ module.exports.retrieveAgeGroupSpending = function (req, res) {
 
     memberModel.getAgeGroupSpending({
         gender: gender || null,
-        minTotalSpending: parseFloat(minTotalSpending) || 0,
-        minMemberSpending: parseFloat(minMemberSpending) || 0
+        minMemberSpending: parseFloat(minMemberSpending) || 0,
+        minTotalSpending: parseFloat(minTotalSpending) || 0
     })
     .then(result => res.json(result))
     .catch(err => {
@@ -126,15 +126,6 @@ module.exports.retrieveTopSellingProducts = function (req, res) {
     .then(result => res.json(result))
     .catch(err => {
         console.error("Error retrieving top products:", err);
-        res.status(500).json({ error: "Internal server error" });
-    });
-};
-
-module.exports.retrieveAverageOrderValue = function (req, res) {
-    memberModel.getAverageOrderValuePerMember()
-    .then(result => res.json(result))
-    .catch(err => {
-        console.error("Error retrieving average order value:", err);
         res.status(500).json({ error: "Internal server error" });
     });
 };
