@@ -49,7 +49,7 @@ window.addEventListener('DOMContentLoaded', function () {
         for (const row of data) {
             html += `
                 <tr>
-                    <td>${row.id}</td>
+                    <td>${row.productId}</td>
                     <td>${row.name}</td>
                     <td>${row.productType}</td>
                     <td>${row.totalUnitsSold}</td>

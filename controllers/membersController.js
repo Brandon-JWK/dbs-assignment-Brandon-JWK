@@ -120,7 +120,7 @@ module.exports.retrieveAgeGroupSpending = function (req, res) {
 };
 
 module.exports.retrieveTopSellingProducts = function (req, res) {
-    const limit = parseInt(req.query.limit) || 10;
+    const limit = parseInt(req.query.limitCount) || 10;
 
     memberModel.getTopSellingProducts(limit)
     .then(result => res.json(result))
