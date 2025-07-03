@@ -1,64 +1,77 @@
-
-// you can modify the code
-
-function fetchUserReviews() {
-	const token = localStorage.getItem("token");
-
-	return fetch(`/reviews`, {
-		headers: {
-			Authorization: `Bearer ${token}`
-		}
-	})
-		.then(function (response) {
-			return response.json();
-		})
-		.then(function (body) {
-
-			if (body.error) throw new Error(body.error);
-			const reviews = body.reviews;
-			const reviewContainerDiv = document.querySelector('#review-container');
-			
-			reviews.forEach(function (review) {
-				const reviewDiv = document.createElement('div');
-				reviewDiv.classList.add('review-row');
-
-				let ratingStars = '';
-				for (let i = 0; i < review.rating; i++) {
-					ratingStars += '⭐';
-				}
-
-				reviewDiv.innerHTML = `
-					<h3>Review ID: ${review.id}</h3>
-					<p>Product Name: ${review.productName}</p>
-					<p>Rating: ${ratingStars}</p>
-					<p>Review Text: ${review.reviewText}</p>
-					<p>Last Updated: ${review.lastUpdatedDate ? new Date(review.lastUpdatedDate).toLocaleString()  : ""}</p>
-					<button class="update-button">Update</button>
-					<button class="delete-button">Delete</button>
-				`;
-
-				reviewDiv.querySelector('.update-button').addEventListener('click', function() {
-					localStorage.setItem("reviewId", review.id);
-					window.location.href = `/review/update`;
-				});
-
-				reviewDiv.querySelector('.delete-button').addEventListener('click', function() {
-					localStorage.setItem("reviewId", review.id);
-					window.location.href = `/review/delete`;
-				});
-
-				reviewContainerDiv.appendChild(reviewDiv);
-			});
-		})
-		.catch(function (error) {
-			console.error(error);
-		});
+function fetchUserIdFromToken(token) {
+    try {
+        const payloadBase64 = token.split('.')[1];
+        const payload = JSON.parse(atob(payloadBase64));
+        return payload.memberId || payload.userId || payload.id;
+    } catch (e) {
+        console.error("Invalid token", e);
+        return null;
+    }
 }
 
-document.addEventListener('DOMContentLoaded', function () {
-	fetchUserReviews()
-		.catch(function (error) {
-			// Handle error
-			console.error(error);
-		});
-});
+function fetchUserReviews() {
+    const token = localStorage.getItem("token");
+    const memberId = fetchUserIdFromToken(token);
+
+    if (!token || !memberId) {
+        alert("You must be logged in to view reviews.");
+        return;
+    }
+
+    fetch(`/reviews/retrieve/all/${memberId}`, {
+        headers: {
+            Authorization: `Bearer ${token}`
+        }
+    })
+        .then(response => response.json())
+        .then(reviews => {
+            if (!Array.isArray(reviews)) {
+                throw new Error("Invalid response format");
+            }
+
+            const reviewContainer = document.getElementById("review-container");
+            reviewContainer.innerHTML = "";
+
+            if (reviews.length === 0) {
+                reviewContainer.innerHTML = "<p>You have not submitted any reviews yet.</p>";
+                return;
+            }
+
+            reviews.forEach(review => {
+                console.log("Each review object:", review);
+                const reviewDiv = document.createElement("div");
+                reviewDiv.classList.add("review-row");
+
+                const stars = "⭐".repeat(review.rating);
+
+                reviewDiv.innerHTML = `
+                    <h3>Review ID: ${review.reviewId}</h3>
+                    <p><strong>Product Name:</strong> ${review.productName}</p>
+                    <p><strong>Rating:</strong> ${stars}</p>
+                    <p><strong>Review Text:</strong> ${review.reviewText}</p>
+                    <p><strong>Last Updated:</strong> ${review.lastUpdated ? new Date(review.lastUpdated).toLocaleString() : "N/A"}</p>
+                    <button class="update-button">Update</button>
+                    <button class="delete-button">Delete</button>
+                `;
+
+                reviewDiv.querySelector(".update-button").addEventListener("click", function () {
+                    localStorage.setItem("reviewToUpdate", JSON.stringify(review));
+                    window.location.href = "/review/update";
+                });
+
+                reviewDiv.querySelector(".delete-button").addEventListener("click", function () {
+                    localStorage.setItem("reviewToDelete", JSON.stringify(review));
+                    window.location.href = "/review/delete";
+                });
+
+                reviewContainer.appendChild(reviewDiv);
+            });
+        })
+        .catch(error => {
+            console.error("Failed to load reviews:", error);
+            const reviewContainer = document.getElementById("review-container");
+            reviewContainer.innerHTML = `<p class="error">Unable to load reviews: ${error.message}</p>`;
+        });
+}
+
+document.addEventListener("DOMContentLoaded", fetchUserReviews);

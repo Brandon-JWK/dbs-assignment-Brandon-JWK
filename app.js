@@ -20,9 +20,7 @@ types.setTypeParser(1700, function(val) {
 const app = express();
 app.use(express.json()); // to process JSON in request body
 
-
 app.use(express.static('public'));
-
 app.use('/auth', authRoute);
 app.use('/reviews', reviewsRoute);
 app.use('/products', productsRoute);

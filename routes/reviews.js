@@ -11,5 +11,10 @@ const router = express.Router();
 
 router.use(jwtMiddleware.verifyToken);
 
+router.post('/create', reviewsController.createReview);
+router.get('/retrieve/all/:memberId', reviewsController.getReviews);
+router.get('/retrieve/by-product/:productId', reviewsController.getReviewsByProduct);
+router.put('/update', reviewsController.updateReview);
+router.delete('/delete', reviewsController.deleteReview);
 
 module.exports = router;

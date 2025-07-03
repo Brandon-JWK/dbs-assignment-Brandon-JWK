@@ -1,5 +1,5 @@
 require("dotenv").config();
-const memberModel = require('../models/members');
+const memberModel = require('../models/membersModel');
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 
@@ -78,6 +78,63 @@ module.exports.login = function (req, res, next) {
 };
 
 module.exports.retrieveSalesOrderSummary = function (req, res) {
+    const {
+        gender = null,
+        productType = null,
+        ageGroup = null,
+        startDate = null,
+        endDate = null,
+        sortBy = null
+    } = req.query;
 
-}
+    memberModel.retrieveSalesOrderSummary({
+        gender,
+        productType,
+        ageGroup,
+        startDate,
+        endDate,
+        sortBy
+    })
+    .then(summary => {
+        res.json(summary); // returns JSON for your frontend JS
+    })
+    .catch(err => {
+        console.error("Error retrieving summary:", err);
+        res.status(500).json({ error: "Failed to fetch summary data" });
+    });
+};
 
+module.exports.retrieveAgeGroupSpending = function (req, res) {
+    const { gender, minTotalSpending, minMemberSpending } = req.query;
+
+    memberModel.getAgeGroupSpending({
+        gender: gender || null,
+        minTotalSpending: parseFloat(minTotalSpending) || 0,
+        minMemberSpending: parseFloat(minMemberSpending) || 0
+    })
+    .then(result => res.json(result))
+    .catch(err => {
+        console.error("Error retrieving age group spending:", err);
+        res.status(500).json({ error: "Internal server error" });
+    });
+};
+
+module.exports.retrieveTopSellingProducts = function (req, res) {
+    const limit = parseInt(req.query.limit) || 10;
+
+    memberModel.getTopSellingProducts(limit)
+    .then(result => res.json(result))
+    .catch(err => {
+        console.error("Error retrieving top products:", err);
+        res.status(500).json({ error: "Internal server error" });
+    });
+};
+
+module.exports.retrieveAverageOrderValue = function (req, res) {
+    memberModel.getAverageOrderValuePerMember()
+    .then(result => res.json(result))
+    .catch(err => {
+        console.error("Error retrieving average order value:", err);
+        res.status(500).json({ error: "Internal server error" });
+    });
+};

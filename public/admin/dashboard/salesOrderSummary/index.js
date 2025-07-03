@@ -3,36 +3,75 @@
 window.addEventListener('DOMContentLoaded', function () {
     const token = localStorage.getItem("token");
 
+    const form = document.querySelector("form");
+    const tableBody = document.querySelector("table tbody");
+
     fetchSalesOrderSummary();
 
-    const form = document.querySelector("form");
-    const button = document.querySelector("button");
+    form.addEventListener("submit", handleFormSubmission);
 
     function fetchSalesOrderSummary(queryParams = "") {
+        const url = queryParams ? `/dashboard/salesOrderSummary?${queryParams}` : `/dashboard/salesOrderSummary`;
 
-        fetch(`/dashboard/salesOrderSummary?${queryParams}`, {
+        fetch(url, {
             headers: {
                 Authorization: `Bearer ${token}`
             }
         })
-            .then(function (response) {
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error("Failed to fetch sales order summary.");
+                }
                 return response.json();
             })
-            .then(function (body) {
-                if (body.error) throw new Error(body.error);
-                // add your own code
+            .then(data => {
+                renderTable(data);
             })
-            .catch(function (error) {
+            .catch(error => {
                 console.error(error);
+                tableBody.innerHTML = `<tr><td colspan="8" style="color:red;">Error loading data</td></tr>`;
             });
     }
 
     function handleFormSubmission(event) {
         event.preventDefault();
-        // add your own code
+
+        const formData = new FormData(form);
+        const params = new URLSearchParams();
+
+        for (const [key, value] of formData.entries()) {
+            const trimmed = value.trim();
+            if (trimmed !== "") {
+                params.append(key, trimmed);
+            }
+        }
+
+        fetchSalesOrderSummary(params.toString());
     }
 
-    button.addEventListener("click", handleFormSubmission);
+    function renderTable(data) {
+        if (!Array.isArray(data) || data.length === 0) {
+            tableBody.innerHTML = "<tr><td colspan='8'>No records found.</td></tr>";
+            return;
+        }
 
+        let html = "";
 
+        for (const row of data) {
+            html += `
+                <tr>
+                    <td>${row.memberId}</td>
+                    <td>${row.username}</td>
+                    <td>${row.gender}</td>
+                    <td>${row.ageGroup}</td>
+                    <td>${row.productType}</td>
+                    <td>${row.totalOrders}</td>
+                    <td>${row.totalQuantity}</td>
+                    <td>${row.totalSpent}</td>
+                </tr>
+            `;
+        }
+
+        tableBody.innerHTML = html;
+    }
 });

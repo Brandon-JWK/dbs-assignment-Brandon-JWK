@@ -8,5 +8,6 @@ const router = express.Router();
 // Here the jwtMiddleware is applied at the router level to apply to all routes in this file eg. router.use(...)
 
 router.use(jwtMiddleware.verifyToken);
+router.get('/dashboard/salesOrderSummary', membersController.retrieveSalesOrderSummary);
 
 module.exports = router;

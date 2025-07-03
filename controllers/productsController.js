@@ -1,5 +1,5 @@
 const { EMPTY_RESULT_ERROR, UNIQUE_VIOLATION_ERROR, DUPLICATE_TABLE_ERROR } = require('../errors');
-const productsModel = require('../models/products');
+const productsModel = require('../models/productsModel');
 
 module.exports.retrieveById = function (req, res) {
     const code = req.params.code;

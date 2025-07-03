@@ -1,6 +1,6 @@
 // you can modify the code below to suit your needs
 const { EMPTY_RESULT_ERROR, UNIQUE_VIOLATION_ERROR } = require('../errors');
-const cartsModel = require('../models/carts');
+const cartsModel = require('../models/cartsModel');
 
 module.exports.createCartItems = function (req, res) {
 
