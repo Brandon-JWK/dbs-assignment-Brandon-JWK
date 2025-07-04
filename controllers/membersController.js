@@ -88,7 +88,7 @@ module.exports.retrieveSalesOrderSummary = function (req, res) {
         sortBy = null
     } = req.query;
 
-    // Optional: validate date format if needed (e.g., YYYY-MM-DD)
+    // Validate date format if needed (e.g., YYYY-MM-DD)
     if ((startDate && isNaN(Date.parse(startDate))) || (endDate && isNaN(Date.parse(endDate)))) {
         return res.status(400).json({ error: "Invalid date format for startDate or endDate" });
     }
@@ -99,7 +99,7 @@ module.exports.retrieveSalesOrderSummary = function (req, res) {
         return res.status(400).json({ error: "Gender must be 'M', 'F', or omitted" });
     }
 
-    // Optional validation for sortBy (ensure it's only one of the allowed fields)
+    // Validation for sortBy (ensure it's only one of the allowed fields)
     const allowedSortFields = ['total_spending', 'order_count', null];
     if (sortBy && !allowedSortFields.includes(sortBy)) {
         return res.status(400).json({ error: "Invalid sortBy field" });

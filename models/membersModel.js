@@ -15,6 +15,15 @@ module.exports.isAdmin = function isAdmin(memberId) {
         });
 };
 
+module.exports.retrieveByUsername = function retrieveByUsername(username) {
+    const sql = 'SELECT * FROM member WHERE username = $1';
+    return query(sql, [username]).then(function (result) {
+        const rows = result.rows;
+        return rows[0];
+    });
+};
+
+
 // Retrieves sales order summary with optional filters.
 // Calls Postgres function `get_sale_order_summary(gender, product_type, age_group, start_date, end_date, sort_by)`.
 module.exports.retrieveSalesOrderSummary = function retrieveSalesOrderSummary({
