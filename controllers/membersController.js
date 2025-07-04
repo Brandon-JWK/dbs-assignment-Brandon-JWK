@@ -77,6 +77,7 @@ module.exports.login = function (req, res, next) {
         });
 };
 
+// Retrieve sales order summary with optional filters and sorting
 module.exports.retrieveSalesOrderSummary = function (req, res) {
     const {
         gender = null,
@@ -87,6 +88,23 @@ module.exports.retrieveSalesOrderSummary = function (req, res) {
         sortBy = null
     } = req.query;
 
+    // Optional: validate date format if needed (e.g., YYYY-MM-DD)
+    if ((startDate && isNaN(Date.parse(startDate))) || (endDate && isNaN(Date.parse(endDate)))) {
+        return res.status(400).json({ error: "Invalid date format for startDate or endDate" });
+    }
+
+    // Validate gender if provided
+    const allowedGenders = ['M', 'F', null];
+    if (!allowedGenders.includes(gender)) {
+        return res.status(400).json({ error: "Gender must be 'M', 'F', or omitted" });
+    }
+
+    // Optional validation for sortBy (ensure it's only one of the allowed fields)
+    const allowedSortFields = ['total_spending', 'order_count', null];
+    if (sortBy && !allowedSortFields.includes(sortBy)) {
+        return res.status(400).json({ error: "Invalid sortBy field" });
+    }
+
     memberModel.retrieveSalesOrderSummary({
         gender,
         productType,
@@ -95,22 +113,39 @@ module.exports.retrieveSalesOrderSummary = function (req, res) {
         endDate,
         sortBy
     })
-    .then(summary => {
-        res.json(summary); // returns JSON for your frontend JS
-    })
+    .then(summary => res.json(summary))
     .catch(err => {
         console.error("Error retrieving summary:", err);
         res.status(500).json({ error: "Failed to fetch summary data" });
     });
 };
 
+
+// Retrieve age group spending breakdown
 module.exports.retrieveAgeGroupSpending = function (req, res) {
     const { gender, minTotalSpending, minMemberSpending } = req.query;
 
+    // Validate gender if provided
+    const allowedGenders = ['M', 'F', undefined];
+    if (gender && !allowedGenders.includes(gender)) {
+        return res.status(400).json({ error: "Gender must be 'M', 'F', or omitted" });
+    }
+
+    // Validate numeric values
+    const parsedMinTotalSpending = parseFloat(minTotalSpending);
+    const parsedMinMemberSpending = parseFloat(minMemberSpending);
+
+    if (
+        (minTotalSpending && isNaN(parsedMinTotalSpending)) ||
+        (minMemberSpending && isNaN(parsedMinMemberSpending))
+    ) {
+        return res.status(400).json({ error: "Spending values must be valid numbers" });
+    }
+
     memberModel.getAgeGroupSpending({
         gender: gender || null,
-        minMemberSpending: parseFloat(minMemberSpending) || 0,
-        minTotalSpending: parseFloat(minTotalSpending) || 0
+        minTotalSpending: parsedMinTotalSpending || 0,
+        minMemberSpending: parsedMinMemberSpending || 0
     })
     .then(result => res.json(result))
     .catch(err => {
@@ -119,10 +154,17 @@ module.exports.retrieveAgeGroupSpending = function (req, res) {
     });
 };
 
-module.exports.retrieveTopSellingProducts = function (req, res) {
-    const limit = parseInt(req.query.limitCount) || 10;
 
-    memberModel.getTopSellingProducts(limit)
+// Retrieve top-selling products
+module.exports.retrieveTopSellingProducts = function (req, res) {
+    const limit = parseInt(req.query.limitCount);
+
+    // Validate limit
+    if (req.query.limitCount !== undefined && (isNaN(limit) || limit <= 0)) {
+        return res.status(400).json({ error: "limitCount must be a positive number" });
+    }
+
+    memberModel.getTopSellingProducts(limit || 10) // Default to 10 if not provided
     .then(result => res.json(result))
     .catch(err => {
         console.error("Error retrieving top products:", err);
