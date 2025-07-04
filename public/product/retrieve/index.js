@@ -111,6 +111,7 @@ async function fetchReviewsByProduct(productId, token) {
 
                 const result = await res.json();
                 if (res.ok) {
+                    alert("Comment created successfully!");
                     textarea.value = "";
                     const container = document.getElementById(`comments-container-${review.reviewId}`);
                     container.innerHTML = "";
@@ -216,6 +217,7 @@ async function fetchAndRenderComments(review, token) {
                         const result = await res.json();
                         if (res.ok) {
                             await fetchAndRenderComments(review, token);
+                            alert("Comment deleted successfully!");
                         } else {
                             alert(result.error || "Failed to delete comment.");
                         }
