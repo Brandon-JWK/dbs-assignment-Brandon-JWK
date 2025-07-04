@@ -19,9 +19,7 @@ window.addEventListener('DOMContentLoaded', function () {
 
     // Fetches sales order summary data from the server
     function fetchSalesOrderSummary(queryParams = "") {
-        const url = queryParams
-            ? `/dashboard/salesOrderSummary?${queryParams}`
-            : `/dashboard/salesOrderSummary`;
+        const url = queryParams ? `/dashboard/salesOrderSummary?${queryParams}` : `/dashboard/salesOrderSummary`;
 
         fetch(url, {
             headers: {
@@ -52,23 +50,6 @@ window.addEventListener('DOMContentLoaded', function () {
 
         for (const [key, value] of formData.entries()) {
             const trimmed = value.trim();
-
-            // Optional: validate specific fields (e.g., date format, allowed sortBy)
-            if (key === "startDate" || key === "endDate") {
-                if (trimmed && isNaN(Date.parse(trimmed))) {
-                    alert(`Invalid date format for ${key}.`);
-                    return;
-                }
-            }
-
-            if (key === "sortBy" && trimmed) {
-                const allowedSorts = ["totalOrders", "totalSpent", "totalQuantity"];
-                if (!allowedSorts.includes(trimmed)) {
-                    alert("Invalid sortBy option.");
-                    return;
-                }
-            }
-
             if (trimmed !== "") {
                 params.append(key, trimmed);
             }

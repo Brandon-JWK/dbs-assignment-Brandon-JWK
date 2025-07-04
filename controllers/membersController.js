@@ -100,7 +100,7 @@ module.exports.retrieveSalesOrderSummary = function (req, res) {
     }
 
     // Validation for sortBy (ensure it's only one of the allowed fields)
-    const allowedSortFields = ['total_spending', 'order_count', null];
+    const allowedSortFields = ['total_spent', 'total_orders', 'total_quantity', null];
     if (sortBy && !allowedSortFields.includes(sortBy)) {
         return res.status(400).json({ error: "Invalid sortBy field" });
     }
@@ -113,7 +113,9 @@ module.exports.retrieveSalesOrderSummary = function (req, res) {
         endDate,
         sortBy
     })
-    .then(summary => res.json(summary))
+    .then(summary => {
+        res.json(summary);
+    })
     .catch(err => {
         console.error("Error retrieving summary:", err);
         res.status(500).json({ error: "Failed to fetch summary data" });
