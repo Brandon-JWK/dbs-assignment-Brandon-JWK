@@ -121,6 +121,8 @@ Route:
 (mapped to membersController.retrieveTopSellingProducts)
 
 # Notes
+If you want to run the backend you have to change the token bearer array so that it selects 0
+
 All stored procedures and functions are exported as functions_&_stored_procedures.sql.
 
 Admin login is required to access dashboard routes.
