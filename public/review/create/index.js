@@ -1,15 +1,21 @@
 window.addEventListener('DOMContentLoaded', function () {
     const token = localStorage.getItem("token");
 
-    // --- Decode token to extract memberId ---
+    // Extracts memberId from JWT token payload
     function getMemberIdFromToken(token) {
         if (!token) return null;
-        const payload = JSON.parse(atob(token.split('.')[1]));
-        return payload.id || payload.memberId;
+        try {
+            const payload = JSON.parse(atob(token.split('.')[1]));
+            return payload.id || payload.memberId;
+        } catch (err) {
+            console.error("Invalid token format");
+            return null;
+        }
     }
 
     const memberId = getMemberIdFromToken(token);
 
+    // Fetch sale orders and render them in the table
     fetch('/saleOrders', {
         headers: {
             Authorization: `Bearer ${token}`
@@ -25,12 +31,15 @@ window.addEventListener('DOMContentLoaded', function () {
             }
 
             const tbody = document.querySelector("#product-tbody");
+
             saleOrders.forEach(saleOrder => {
-                if (saleOrder.status !== 'COMPLETED') return; 
+                // Only show completed orders
+                if (saleOrder.status !== 'COMPLETED') return;
 
                 const row = document.createElement("tr");
                 row.classList.add("product");
 
+                // Render each product's details in a row
                 row.innerHTML = `
                     <td>${saleOrder.name}</td>
                     <td>${saleOrder.description}</td>
@@ -44,6 +53,7 @@ window.addEventListener('DOMContentLoaded', function () {
                     <td><button class="create-review-btn">Create Review</button></td>
                 `;
 
+                // Pre-fill product ID when 'Create Review' button is clicked
                 row.querySelector(".create-review-btn").addEventListener("click", () => {
                     document.querySelector("#review-product-id").textContent = saleOrder.name;
                     document.querySelector("#productId").value = saleOrder.productId;
@@ -58,21 +68,33 @@ window.addEventListener('DOMContentLoaded', function () {
         });
 
     const form = document.querySelector("form");
+
+    // Handles form submission to create a review
     form.addEventListener("submit", function (event) {
         event.preventDefault();
 
-        const productId = document.querySelector("#productId").value.trim();
-        const rating = document.querySelector("#rating").value.trim();
+        const productId = parseInt(document.querySelector("#productId").value.trim());
+        const rating = parseInt(document.querySelector("#rating").value.trim());
         const reviewText = document.querySelector("#reviewText").value.trim();
 
-        if (!productId || !rating || !reviewText) {
-            return alert("All fields are required.");
+        // Basic client-side validation
+        if (!productId || isNaN(productId) || productId <= 0) {
+            return alert("Invalid or missing product.");
+        }
+
+        if (!rating || isNaN(rating) || rating < 1 || rating > 5) {
+            return alert("Rating must be a number between 1 and 5.");
+        }
+
+        if (!reviewText) {
+            return alert("Review text cannot be empty.");
         }
 
         if (!memberId) {
             return alert("Could not identify member. Please log in again.");
         }
 
+        // Send review creation request to server
         fetch("/reviews/create", {
             method: "POST",
             headers: {

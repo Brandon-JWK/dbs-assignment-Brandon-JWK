@@ -1,3 +1,4 @@
+// Decodes the user ID (memberId/userId/id) from a JWT token
 function fetchUserIdFromToken(token) {
     try {
         const payloadBase64 = token.split('.')[1];
@@ -9,15 +10,25 @@ function fetchUserIdFromToken(token) {
     }
 }
 
+// Fetches all reviews written by the currently logged-in user
 function fetchUserReviews() {
     const token = localStorage.getItem("token");
-    const memberId = fetchUserIdFromToken(token);
 
-    if (!token || !memberId) {
+    // Validate token presence
+    if (!token) {
         alert("You must be logged in to view reviews.");
         return;
     }
 
+    const memberId = fetchUserIdFromToken(token);
+
+    // Validate extracted memberId
+    if (!memberId || typeof memberId !== "number" || memberId <= 0) {
+        alert("Invalid or expired login token. Please log in again.");
+        return;
+    }
+
+    // Fetch user's reviews from backend
     fetch(`/reviews/retrieve/all/${memberId}`, {
         headers: {
             Authorization: `Bearer ${token}`
@@ -25,20 +36,35 @@ function fetchUserReviews() {
     })
         .then(response => response.json())
         .then(reviews => {
+            // Validate response format
             if (!Array.isArray(reviews)) {
-                throw new Error("Invalid response format");
+                throw new Error("Invalid response format: expected an array of reviews.");
             }
 
             const reviewContainer = document.getElementById("review-container");
             reviewContainer.innerHTML = "";
 
+            // If no reviews, display friendly message
             if (reviews.length === 0) {
                 reviewContainer.innerHTML = "<p>You have not submitted any reviews yet.</p>";
                 return;
             }
 
+            // Render each review in the DOM
             reviews.forEach(review => {
                 console.log("Each review object:", review);
+
+                // Validate critical fields
+                if (
+                    !review.reviewId ||
+                    !review.productName ||
+                    typeof review.rating !== "number" ||
+                    typeof review.reviewText !== "string"
+                ) {
+                    console.warn("Skipping invalid review object:", review);
+                    return;
+                }
+
                 const reviewDiv = document.createElement("div");
                 reviewDiv.classList.add("review-row");
 
@@ -54,11 +80,13 @@ function fetchUserReviews() {
                     <button class="delete-button">Delete</button>
                 `;
 
+                // Store review in localStorage for update
                 reviewDiv.querySelector(".update-button").addEventListener("click", function () {
                     localStorage.setItem("reviewToUpdate", JSON.stringify(review));
                     window.location.href = "/review/update";
                 });
 
+                // Store review in localStorage for delete
                 reviewDiv.querySelector(".delete-button").addEventListener("click", function () {
                     localStorage.setItem("reviewToDelete", JSON.stringify(review));
                     window.location.href = "/review/delete";
@@ -74,4 +102,5 @@ function fetchUserReviews() {
         });
 }
 
+// Run fetchUserReviews once the DOM is fully loaded
 document.addEventListener("DOMContentLoaded", fetchUserReviews);

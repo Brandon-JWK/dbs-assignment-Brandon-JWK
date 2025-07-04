@@ -1,17 +1,15 @@
-// you can modify the code 
-// you will need to add code to handle the form submission
-
 window.addEventListener('DOMContentLoaded', function () {
     const token = localStorage.getItem("token");
     const review = JSON.parse(localStorage.getItem("reviewToDelete"));
 
+    // Validate presence of token and review data
     if (!token || !review) {
         alert("No review selected or not logged in.");
         window.location.href = "/review/retrieve/all/";
         return;
     }
 
-    // Decode member ID from token
+    // Decode member ID from JWT token payload
     function getMemberIdFromToken(token) {
         try {
             const payload = JSON.parse(atob(token.split('.')[1]));
@@ -23,14 +21,29 @@ window.addEventListener('DOMContentLoaded', function () {
     }
 
     const memberId = getMemberIdFromToken(token);
-    if (!memberId) {
+
+    // Validate decoded memberId
+    if (!memberId || typeof memberId !== 'number' || memberId <= 0) {
         alert("Invalid token. Please log in again.");
         window.location.href = "/login.html";
         return;
     }
 
-    // Display review details
+    // Display the selected review's details for confirmation
     const reviewDetails = document.getElementById("review-details");
+
+    // Validate review object structure before rendering
+    if (
+        typeof review.reviewId !== 'number' ||
+        typeof review.productName !== 'string' ||
+        typeof review.rating !== 'number' ||
+        typeof review.reviewText !== 'string'
+    ) {
+        alert("Invalid review data.");
+        window.location.href = "/review/retrieve/all/";
+        return;
+    }
+
     reviewDetails.innerHTML = `
         <h3>Are you sure you want to delete this review?</h3>
         <p><strong>Product:</strong> ${review.productName}</p>
@@ -41,9 +54,16 @@ window.addEventListener('DOMContentLoaded', function () {
         <button id="cancel-delete">Cancel</button>
     `;
 
+    // Handle review deletion request on confirmation
     document.getElementById("confirm-delete").addEventListener("click", function () {
+        // Final validation before sending delete request
+        if (!Number.isInteger(review.reviewId) || review.reviewId <= 0) {
+            alert("Invalid review ID.");
+            return;
+        }
+
         fetch("/reviews/delete", {
-            method: "DELETE", 
+            method: "DELETE",
             headers: {
                 "Content-Type": "application/json",
                 "Authorization": `Bearer ${token}`
@@ -66,6 +86,7 @@ window.addEventListener('DOMContentLoaded', function () {
             });
     });
 
+    // Cancel deletion and return to review list
     document.getElementById("cancel-delete").addEventListener("click", function () {
         localStorage.removeItem("reviewToDelete");
         window.location.href = "/review/retrieve/all/";
