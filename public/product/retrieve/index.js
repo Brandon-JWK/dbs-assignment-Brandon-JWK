@@ -1,3 +1,4 @@
+// Decodes a JWT token and returns the payload object
 function decodeToken(token) {
     try {
         const payload = token.split('.')[1];
@@ -8,10 +9,12 @@ function decodeToken(token) {
     }
 }
 
+// Page entry point: Fetch product + reviews + comments after DOM loads
 document.addEventListener('DOMContentLoaded', async function () {
     const token = localStorage.getItem("token");
     const productId = localStorage.getItem("productId");
 
+    // Validate required data
     if (!token || !productId) {
         console.error("Missing token or productId");
         return;
@@ -28,10 +31,12 @@ document.addEventListener('DOMContentLoaded', async function () {
     }
 });
 
+// Fetch product details and display in a table
 async function fetchProduct(productId, token) {
     const response = await fetch(`/products/${productId}`, {
         headers: { Authorization: `Bearer ${token}` }
     });
+
     const body = await response.json();
     if (body.error) throw new Error(body.error);
 
@@ -50,10 +55,12 @@ async function fetchProduct(productId, token) {
     tbody.appendChild(row);
 }
 
+// Fetch all reviews for the selected product and render them
 async function fetchReviewsByProduct(productId, token) {
     const response = await fetch(`/reviews/retrieve/by-product/${productId}`, {
         headers: { Authorization: `Bearer ${token}` }
     });
+
     const reviews = await response.json();
     if (!Array.isArray(reviews)) throw new Error("Invalid reviews data");
 
@@ -78,6 +85,7 @@ async function fetchReviewsByProduct(productId, token) {
             </form>
         `;
 
+        // Handle posting new comment
         reviewDiv.querySelector(`#comment-form-${review.reviewId}`).addEventListener('submit', async function (e) {
             e.preventDefault();
             const textarea = this.querySelector('textarea');
@@ -89,7 +97,7 @@ async function fetchReviewsByProduct(productId, token) {
             }
 
             try {
-                const response = await fetch('/comments/create', {
+                const res = await fetch('/comments/create', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -97,16 +105,16 @@ async function fetchReviewsByProduct(productId, token) {
                     },
                     body: JSON.stringify({
                         reviewId: review.reviewId,
-                        commentText: commentText
+                        commentText
                     })
                 });
 
-                const result = await response.json();
-                if (response.ok) {
-                    textarea.value = ""; 
-                    const commentsContainer = document.getElementById(`comments-container-${review.reviewId}`);
-                    commentsContainer.innerHTML = ""; 
-                    await fetchAndRenderComments(review, token); 
+                const result = await res.json();
+                if (res.ok) {
+                    textarea.value = "";
+                    const container = document.getElementById(`comments-container-${review.reviewId}`);
+                    container.innerHTML = "";
+                    await fetchAndRenderComments(review, token);
                 } else {
                     alert(result.error || "Failed to post comment");
                 }
@@ -115,28 +123,19 @@ async function fetchReviewsByProduct(productId, token) {
             }
         });
 
-        document.querySelector("#reviews-container").appendChild(reviewDiv);
-        return review; 
+        reviewsContainer.appendChild(reviewDiv);
+        return review;
     });
 }
 
-function getUserIdFromToken(token) {
-    try {
-        const payloadBase64 = token.split('.')[1];
-        const payload = JSON.parse(atob(payloadBase64));
-        return payload.memberId;
-    } catch (e) {
-        console.error("Invalid token:", e);
-        return null;
-    }
-}
-
+// Fetch and render all comments for a given review (with nesting)
 async function fetchAndRenderComments(review, token) {
     const commentsContainer = document.getElementById(`comments-container-${review.reviewId}`);
 
     try {
-        const payload = JSON.parse(atob(token.split('.')[1]));
-        const loggedInMemberId = payload.memberId;
+        const payload = decodeToken(token);
+        const loggedInMemberId = payload?.memberId;
+        if (!loggedInMemberId) throw new Error("Missing memberId in token");
 
         const response = await fetch(`/comments/retrieve/all/${review.reviewId}`, {
             headers: { Authorization: `Bearer ${token}` }
@@ -149,7 +148,7 @@ async function fetchAndRenderComments(review, token) {
             return;
         }
 
-        // Normalize keys and ensure integers are parsed
+        // Normalize comment structure
         comments = comments.map(comment => ({
             commentId: parseInt(comment.id),
             memberId: parseInt(comment.memberId),
@@ -159,7 +158,7 @@ async function fetchAndRenderComments(review, token) {
             parentCommentId: parseInt(comment.parentCommentId)
         }));
 
-        // Build comment tree
+        // Create a comment tree (nested structure)
         const commentMap = {};
         comments.forEach(comment => {
             comment.children = [];
@@ -175,10 +174,10 @@ async function fetchAndRenderComments(review, token) {
             }
         });
 
-        // Clear container
+        // Clear existing comments
         commentsContainer.innerHTML = "";
 
-        // Recursive render
+        // Recursively render comment threads
         function renderComment(comment, depth = 0) {
             const commentDiv = document.createElement("div");
             commentDiv.style.marginTop = "8px";
@@ -192,7 +191,7 @@ async function fetchAndRenderComments(review, token) {
                 <p style="font-size: small;">Posted on: ${new Date(comment.createdAt).toLocaleString()}</p>
             `;
 
-            // Delete button if user is author
+            // Allow delete if comment was posted by logged-in user
             if (comment.memberId === loggedInMemberId) {
                 const deleteBtn = document.createElement("button");
                 deleteBtn.textContent = "Delete Comment";
@@ -201,7 +200,6 @@ async function fetchAndRenderComments(review, token) {
                     const commentId = parseInt(comment.commentId);
                     if (!commentId || isNaN(commentId)) {
                         alert("Invalid comment ID.");
-                        console.error("Invalid commentId:", commentId);
                         return;
                     }
 
@@ -212,12 +210,12 @@ async function fetchAndRenderComments(review, token) {
                                 "Content-Type": "application/json",
                                 Authorization: `Bearer ${token}`
                             },
-                            body: JSON.stringify({ commentId }) // sends { "commentId": 123 }
+                            body: JSON.stringify({ commentId })
                         });
 
                         const result = await res.json();
                         if (res.ok) {
-                            await fetchAndRenderComments(review, token); // Refresh
+                            await fetchAndRenderComments(review, token);
                         } else {
                             alert(result.error || "Failed to delete comment.");
                         }
@@ -230,7 +228,7 @@ async function fetchAndRenderComments(review, token) {
                 commentDiv.appendChild(deleteBtn);
             }
 
-            // Reply form
+            // Add reply form below each comment
             const replyForm = document.createElement("form");
             replyForm.innerHTML = `
                 <input type="text" placeholder="Reply..." required style="margin-top: 5px; margin-right: 5px;">
@@ -258,7 +256,7 @@ async function fetchAndRenderComments(review, token) {
 
                     const result = await res.json();
                     if (res.ok) {
-                        await fetchAndRenderComments(review, token); // Refresh
+                        await fetchAndRenderComments(review, token);
                     } else {
                         alert(result.error || "Failed to post reply.");
                     }
@@ -271,11 +269,10 @@ async function fetchAndRenderComments(review, token) {
             commentDiv.appendChild(replyForm);
             commentsContainer.appendChild(commentDiv);
 
-            // Recursively render children
+            // Render children comments recursively
             comment.children.forEach(child => renderComment(child, depth + 1));
         }
 
-        // Render root comments
         rootComments.forEach(comment => renderComment(comment));
     } catch (error) {
         console.error("Error fetching comments:", error);
