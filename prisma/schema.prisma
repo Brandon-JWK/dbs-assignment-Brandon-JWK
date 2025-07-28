@@ -32,6 +32,7 @@ model member {
   member_role member_role  @relation(fields: [role], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_member_role_id")
   review      review[]
   sale_order  sale_order[]
+  cart        cart?
 }
 
 model member_role {
@@ -52,6 +53,7 @@ model product {
   manufactured_on DateTime?         @db.Timestamp(6)
   review          review[]
   sale_order_item sale_order_item[]
+  cartItems       cart_item[]
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -86,3 +88,25 @@ model sale_order_item {
   product       product    @relation(fields: [product_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_sale_order_item_product")
   sale_order    sale_order @relation(fields: [sale_order_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_sale_order_item_sale_order")
 }
+
+model cart {
+  id        Int      @id @default(autoincrement())
+  member_id Int      @unique
+  createdAt DateTime @default(now()) @db.Timestamp(6)
+  updatedAt DateTime @updatedAt @db.Timestamp(6)
+
+  member    member      @relation(fields: [member_id], references: [id], onDelete: Cascade)
+  cartItems cart_item[]
+}
+
+model cart_item {
+  id         Int      @id @default(autoincrement())
+  cart_id    Int
+  product_id Int
+  quantity   Int      @default(1)
+  addedAt    DateTime @default(now()) @db.Timestamp(6)
+
+  cart    cart    @relation(fields: [cart_id], references: [id], onDelete: Cascade)
+  product product @relation(fields: [product_id], references: [id], onDelete: NoAction)
+}
+
