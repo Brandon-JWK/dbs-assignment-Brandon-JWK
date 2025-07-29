@@ -28,11 +28,11 @@ model member {
   password    String       @db.VarChar(255)
   role        Int
   gender      String       @db.Char(1)
+  cart        cart?
   comment     comment[]
   member_role member_role  @relation(fields: [role], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_member_role_id")
   review      review[]
   sale_order  sale_order[]
-  cart        cart?
 }
 
 model member_role {
@@ -51,9 +51,9 @@ model product {
   product_type    String?           @db.VarChar(50)
   image_url       String?           @default("/images/product.png") @db.VarChar(255)
   manufactured_on DateTime?         @db.Timestamp(6)
+  cartItems       cart_item[]
   review          review[]
   sale_order_item sale_order_item[]
-  cartItems       cart_item[]
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -90,11 +90,10 @@ model sale_order_item {
 }
 
 model cart {
-  id        Int      @id @default(autoincrement())
-  member_id Int      @unique
-  createdAt DateTime @default(now()) @db.Timestamp(6)
-  updatedAt DateTime @updatedAt @db.Timestamp(6)
-
+  id        Int         @id @default(autoincrement())
+  member_id Int         @unique
+  createdAt DateTime    @default(now()) @db.Timestamp(6)
+  updatedAt DateTime    @updatedAt @db.Timestamp(6)
   member    member      @relation(fields: [member_id], references: [id], onDelete: Cascade)
   cartItems cart_item[]
 }
@@ -105,8 +104,6 @@ model cart_item {
   product_id Int
   quantity   Int      @default(1)
   addedAt    DateTime @default(now()) @db.Timestamp(6)
-
-  cart    cart    @relation(fields: [cart_id], references: [id], onDelete: Cascade)
-  product product @relation(fields: [product_id], references: [id], onDelete: NoAction)
+  cart       cart     @relation(fields: [cart_id], references: [id], onDelete: Cascade)
+  product    product  @relation(fields: [product_id], references: [id], onDelete: NoAction)
 }
-

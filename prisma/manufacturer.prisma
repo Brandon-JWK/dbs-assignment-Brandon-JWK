@@ -1,0 +1,23 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../node_modules/@prisma/client-manufacturer"
+}
+
+datasource manufacturer {
+  provider = "postgresql"
+  url      = env("DATABASE_URL_MANUFACTURER")
+}
+
+model manufacturer {
+  id               Int       @id @default(autoincrement())
+  firm_name        String    @manufacturer.VarChar(255)
+  origin           String    @manufacturer.VarChar(100)
+  description      String?
+  location         String?   @manufacturer.VarChar(255)
+  website          String?   @manufacturer.VarChar(255)
+  support_email    String    @manufacturer.VarChar(50)
+  employee_count   Int?
+  founded_since    DateTime? @manufacturer.Date
+  is_operational   Boolean?
+  product_category String?   @manufacturer.VarChar(100)
+}
