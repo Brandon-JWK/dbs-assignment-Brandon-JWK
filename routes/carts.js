@@ -8,19 +8,19 @@ const router = express.Router();
 // Here the jwtMiddleware is applied at the router level to apply to all routes in this file eg. router.use(...)
 
 // Add item to cart
-router.post('/create', cartsController.createCartItems);
+router.post('/create', cartController.createCartItems);
 
 // Update cart item
-router.put('/update/:id', cartsController.updateCartItems);
+router.put('/update/:id', cartController.updateCartItems);
 
 // Retrieve all cart items
-router.get('/retrieve/:cart_id', cartsController.retrieveCartItems);
+router.get('/retrieve/:cart_id', cartController.retrieveCartItems);
 
 // Delete a cart item
-router.delete('/delete/:id', cartsController.deleteCartItems);
+router.delete('/delete/:id', cartController.deleteCartItems);
 
 // Get cart summary
-router.get('/summary/:cart_id', cartsController.getCartSummary);
+router.get('/summary/:cart_id', cartController.getCartSummary);
 
 router.use(jwtMiddleware.verifyToken);
 
