@@ -1,81 +1,51 @@
 const { query } = require('../database');
 const { EMPTY_RESULT_ERROR, SQL_ERROR_CODE, UNIQUE_VIOLATION_ERROR } = require('../errors');
-const prisma = require('./prismaClient');
+const { PrismaClient } = require('@prisma/client');
+const prisma = new PrismaClient();
 
-// Retrieve all cart items by cart_id
-module.exports.retrieveAll = function retrieveAll(cartId) {
-    return prisma.cart_item.findMany({
-        where: { cart_id: cartId },
-        include: { product: true }
-    }).then(function (result) {
-        if (result.length === 0) {
-            throw new EMPTY_RESULT_ERROR(`Cart ${cartId} is empty!`);
-        }
-        return result;
-    });
-};
-
-// Retrieve single cart item by ID
-module.exports.retrieveById = function retrieveById(id) {
-    return prisma.cart_item.findUnique({
-        where: { id: id },
-        include: { product: true }
-    }).then(function (result) {
-        if (!result) {
-            throw new EMPTY_RESULT_ERROR(`Cart item ${id} not found!`);
-        }
-        return result;
-    });
-};
-
-// Add new item to cart
-module.exports.create = function create(cartId, productId, quantity) {
+// Add item to cart
+module.exports.createCartItem = function createCartItem(memberId, productId, quantity) {
+    if (!Number.isInteger(memberId) || !Number.isInteger(productId) || quantity <= 0) {
+        return Promise.reject(new Error("Invalid input values"));
+    }
     return prisma.cart_item.create({
         data: {
-            cart_id: cartId,
-            product_id: productId,
-            quantity: quantity
+            quantity,
+            cart: { connect: { memberId: memberId } },
+            product: { connect: { id: productId } }
         }
+    });
+};
+
+// Get all cart items for a member
+module.exports.getCartItems = function getCartItems(memberId) {
+    if (!Number.isInteger(memberId)) throw new Error("Invalid memberId");
+    return prisma.cart_item.findMany({
+        where: { cart: { memberId } },
+        include: { product: true }
     });
 };
 
 // Update cart item quantity
-module.exports.update = function update(id, quantity) {
+module.exports.updateCartItem = function updateCartItem(cartItemId, quantity) {
     return prisma.cart_item.update({
-        where: { id: id },
-        data: { quantity: quantity }
+        where: { id: cartItemId },
+        data: { quantity }
     });
 };
 
 // Delete cart item
-module.exports.delete = function deleteItem(id) {
-    return prisma.cart_item.delete({
-        where: { id: id }
-    });
+module.exports.deleteCartItem = function deleteCartItem(cartItemId) {
+    return prisma.cart_item.delete({ where: { id: cartItemId } });
 };
 
-// Get cart summary
-module.exports.getSummary = function getSummary(cartId) {
-    return prisma.cart_item.findMany({
-        where: { cart_id: cartId },
+// Get cart summary (total items & total price)
+module.exports.getCartSummary = async function getCartSummary(memberId) {
+    const items = await prisma.cart_item.findMany({
+        where: { cart: { memberId } },
         include: { product: true }
-    }).then(function (items) {
-        if (items.length === 0) {
-            throw new EMPTY_RESULT_ERROR(`Cart ${cartId} has no items to summarize!`);
-        }
-
-        let totalQuantity = 0;
-        let totalPrice = 0;
-
-        items.forEach(item => {
-            totalQuantity += item.quantity;
-            totalPrice += item.quantity * parseFloat(item.product.unit_price);
-        });
-
-        return {
-            totalItems: items.length,
-            totalQuantity,
-            totalPrice
-        };
     });
+    const totalItems = items.reduce((sum, item) => sum + item.quantity, 0);
+    const totalPrice = items.reduce((sum, item) => sum + (item.quantity * parseFloat(item.product.unitPrice)), 0);
+    return { totalItems, totalPrice };
 };
