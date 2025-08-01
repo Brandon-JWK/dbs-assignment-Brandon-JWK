@@ -9,10 +9,10 @@ const router = express.Router();
 
 router.use(jwtMiddleware.verifyToken);
 
-router.post('/cart/add', cartController.addCartItem);
-router.get('/cart/:memberId', cartController.getCartItems);
-router.put('/cart/update/:id', cartController.updateCartItem);
-router.delete('/cart/delete/:id', cartController.deleteCartItem);
-router.get('/cart/summary/:memberId', cartController.getCartSummary);
+router.post('/add', cartController.addCartItem);
+router.get('/:memberId', cartController.getCartItems);
+router.put('/update/:id', cartController.updateCartItem);
+router.delete('/delete/:id', cartController.deleteCartItem);
+router.get('/summary/:memberId', cartController.getCartSummary);
 
 module.exports = router;
