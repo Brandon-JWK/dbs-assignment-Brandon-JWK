@@ -1,32 +1,79 @@
-const prisma = require('./prismaClient');
+const { PrismaClient } = require('@prisma/client');
+const prisma = new PrismaClient();
+const { EMPTY_RESULT_ERROR, SQL_ERROR_CODE, UNIQUE_VIOLATION_ERROR } = require('../errors');
 
-module.exports.calculateDiscount = function calculateDiscount(cartId) {
-    return prisma.cart_item.findMany({
-        where: { cart_id: cartId },
-        include: { product: true }
-    }).then(function (items) {
-        if (items.length === 0) {
-            return { discount: 0, totalPrice: 0, finalPrice: 0 };
+// Get checkout summary with discounts and shipping
+module.exports.getCheckoutSummary = async function (memberId) {
+    if (!Number.isInteger(memberId) || memberId <= 0) {
+        throw new Error("Invalid memberId");
+    }
+
+    try {
+        const cartItems = await prisma.cart_item.findMany({
+            where: { cart: { memberId } },
+            include: { product: true }
+        });
+
+        if (cartItems.length === 0) {
+            throw new EMPTY_RESULT_ERROR(`Cart is empty for member ${memberId}`);
         }
 
-        let discount = 0;
-        let totalPrice = 0;
+        // Calculate subtotal
+        let subtotal = 0;
+        cartItems.forEach(item => {
+            subtotal += item.quantity * parseFloat(item.product.unitPrice);
+        });
 
-        for (const item of items) {
-            const price = parseFloat(item.product.unit_price);
-            totalPrice += price * item.quantity;
-
-            // Example discount: Buy 3+ of same product → 10% off
-            if (item.quantity >= 3) {
-                discount += (price * item.quantity) * 0.10;
+        // Apply product discounts
+        let productDiscountTotal = 0;
+        for (const item of cartItems) {
+            const discounts = await prisma.discount.findMany({
+                where: {
+                    type: 'PRODUCT',
+                    OR: [
+                        { minQuantity: { lte: item.quantity } },
+                        { minAmount: { lte: subtotal } }
+                    ]
+                }
+            });
+            for (const d of discounts) {
+                productDiscountTotal += (item.quantity * parseFloat(item.product.unitPrice)) * d.discountValue;
             }
         }
 
-        // Extra discount: Spend $100 → extra 5%
-        if (totalPrice >= 100) {
-            discount += totalPrice * 0.05;
-        }
+        // Apply shipping discount
+        let shippingCost = 5;
+        const shippingDiscount = await prisma.discount.findFirst({
+            where: { type: 'SHIPPING', minAmount: { lte: subtotal } }
+        });
+        if (shippingDiscount) shippingCost = 0;
 
-        return { discount, totalPrice, finalPrice: totalPrice - discount };
-    });
+        const finalTotal = subtotal - productDiscountTotal + shippingCost;
+
+        return {
+            subtotal,
+            productDiscountTotal,
+            shippingCost,
+            finalTotal
+        };
+
+    } catch (err) {
+        if (err instanceof EMPTY_RESULT_ERROR) throw err;
+        throw new Error(`Checkout calculation failed: ${err.message}`);
+    }
+};
+
+// Place order using stored procedure
+module.exports.placeOrder = async function (memberId) {
+    if (!Number.isInteger(memberId) || memberId <= 0) {
+        throw new Error("Invalid memberId");
+    }
+
+    try {
+        await prisma.$executeRawUnsafe(`CALL place_orders(${memberId});`);
+        return `Order placed successfully for member ${memberId}`;
+    } catch (err) {
+        if (err.code === SQL_ERROR_CODE) throw new Error("SQL execution failed");
+        throw new Error(`Failed to place order: ${err.message}`);
+    }
 };

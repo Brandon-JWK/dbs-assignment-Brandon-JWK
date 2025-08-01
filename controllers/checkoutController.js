@@ -1,31 +1,38 @@
-const { EMPTY_RESULT_ERROR } = require('../errors');
-const cartsModel = require('../models/cartsModel');
 const checkoutModel = require('../models/checkoutModel');
+const { EMPTY_RESULT_ERROR, UNIQUE_VIOLATION_ERROR, DUPLICATE_TABLE_ERROR } = require('../errors');
 
-// Get checkout summary with discount calculation
+// Get checkout summary
 module.exports.getCheckoutSummary = function (req, res) {
-    const { cart_id } = req.params;
+    const memberId = parseInt(req.params.memberId);
 
-    cartsModel.retrieveAll(parseInt(cart_id))
-        .then(items => {
-            return checkoutModel.calculateDiscount(items);
-        })
-        .then(summary => {
-            res.json({ success: true, summary });
-        })
+    checkoutModel.getCheckoutSummary(memberId)
+        .then(summary => res.json(summary))
         .catch(err => {
             if (err instanceof EMPTY_RESULT_ERROR) {
                 return res.status(404).json({ error: err.message });
+            } else if (err instanceof UNIQUE_VIOLATION_ERROR) {
+                return res.status(409).json({ error: "Duplicate entry detected" });
+            } else if (err instanceof DUPLICATE_TABLE_ERROR) {
+                return res.status(500).json({ error: "Database schema conflict" });
             }
-            res.status(500).json({ error: err.message });
+            return res.status(400).json({ error: err.message });
         });
 };
 
-// Place order (later will call the stored procedure)
+// Place order
 module.exports.placeOrder = function (req, res) {
-    const { cart_id } = req.params;
+    const memberId = parseInt(req.params.memberId);
 
-    // For now, just return success placeholder
-    // Later: implement Prisma $executeRaw to call stored procedure "place_orders"
-    res.json({ success: true, message: `Order placement for cart ${cart_id} will be implemented here.` });
+    checkoutModel.placeOrder(memberId)
+        .then(message => res.json({ message }))
+        .catch(err => {
+            if (err instanceof EMPTY_RESULT_ERROR) {
+                return res.status(404).json({ error: err.message });
+            } else if (err instanceof UNIQUE_VIOLATION_ERROR) {
+                return res.status(409).json({ error: "Duplicate entry detected" });
+            } else if (err instanceof DUPLICATE_TABLE_ERROR) {
+                return res.status(500).json({ error: "Database schema conflict" });
+            }
+            return res.status(400).json({ error: err.message });
+        });
 };
