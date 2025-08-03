@@ -14,7 +14,7 @@ module.exports.addCartItem = function addCartItem(req, res) {
 module.exports.getCartItems = function getCartItems(req, res) {
     const memberId = parseInt(req.params.memberId);
     cartModel.getCartItems(memberId)
-        .then(items => res.json(items))
+        .then(items => res.json({ cartItems: items }))
         .catch(err => res.status(400).json({ error: err.message }));
 };
 
@@ -36,6 +36,6 @@ module.exports.deleteCartItem = function deleteCartItem(req, res) {
 module.exports.getCartSummary = function getCartSummary(req, res) {
     const memberId = parseInt(req.params.memberId);
     cartModel.getCartSummary(memberId)
-        .then(summary => res.json(summary))
+        .then(summary => res.json({ cartSummary: summary }))
         .catch(err => res.status(400).json({ error: err.message }));
 };

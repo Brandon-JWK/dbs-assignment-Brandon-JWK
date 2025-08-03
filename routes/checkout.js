@@ -1,6 +1,9 @@
 const express = require('express');
 const router = express.Router();
 const checkoutController = require('../controllers/checkoutController');
+const jwtMiddleware = require('../middleware/jwtMiddleware');
+
+router.use(jwtMiddleware.verifyToken);
 
 // Get checkout summary
 router.get('/:memberId', checkoutController.getCheckoutSummary);

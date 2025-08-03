@@ -4,15 +4,22 @@ const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 
 // Add item to cart
-module.exports.createCartItem = function createCartItem(memberId, productId, quantity) {
+module.exports.createCartItem = async function createCartItem(memberId, productId, quantity) {
     if (!Number.isInteger(memberId) || !Number.isInteger(productId) || quantity <= 0) {
         return Promise.reject(new Error("Invalid input values"));
     }
+
+    // Ensure cart exists for this member
+    let cart = await prisma.cart.findUnique({ where: { memberId } });
+    if (!cart) {
+        cart = await prisma.cart.create({ data: { memberId } });
+    }
+
     return prisma.cart_item.create({
         data: {
             quantity,
-            cart: { connect: { memberId: memberId } },
-            product: { connect: { id: productId } }
+            cartId: cart.id, 
+            productId: productId
         }
     });
 };

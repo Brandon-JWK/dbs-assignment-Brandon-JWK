@@ -6,7 +6,7 @@ module.exports.getCheckoutSummary = function (req, res) {
     const memberId = parseInt(req.params.memberId);
 
     checkoutModel.getCheckoutSummary(memberId)
-        .then(summary => res.json(summary))
+        .then(summary => res.json({ checkoutSummary: summary }))
         .catch(err => {
             if (err instanceof EMPTY_RESULT_ERROR) {
                 return res.status(404).json({ error: err.message });
