@@ -28,19 +28,42 @@ function fetchCheckoutSummary(memberId, token) {
 
         const summary = body.checkoutSummary;
         const summaryDiv = document.getElementById("checkout-summary");
+
+        // Safely parse values
+        const subtotal = Number(summary.subtotal || 0).toFixed(2);
+        const discount = Number(summary.productDiscountTotal || 0).toFixed(2);
+        const shipping = Number(summary.shippingCost || 0).toFixed(2);
+        const total = Number(summary.finalTotal || 0).toFixed(2);
+
+        // Build discounts list
+        let discountsHtml = '';
+        if (summary.appliedDiscounts && summary.appliedDiscounts.length > 0) {
+            discountsHtml = `
+                <p><strong>Applied Discounts:</strong></p>
+                <ul>
+                    ${summary.appliedDiscounts.map(desc => `<li>${desc}</li>`).join('')}
+                </ul>
+            `;
+        } else {
+            discountsHtml = `<p><em>No discounts applied</em></p>`;
+        }
+
         summaryDiv.innerHTML = `
-            <p><strong>Subtotal:</strong> $${summary.subtotal.toFixed(2)}</p>
-            <p><strong>Product Discounts:</strong> -$${summary.productDiscountTotal.toFixed(2)}</p>
-            <p><strong>Shipping Cost:</strong> $${summary.shippingCost.toFixed(2)}</p>
+            <p><strong>Subtotal:</strong> $${subtotal}</p>
+            ${discountsHtml}
+            <p><strong>Product Discounts:</strong> -$${discount}</p>
+            <p><strong>Shipping Cost:</strong> $${shipping}</p>
             <hr>
-            <p><strong>Total:</strong> $${summary.finalTotal.toFixed(2)}</p>
+            <p><strong>Total:</strong> $${total}</p>
         `;
     })
     .catch(error => {
         console.error("Error fetching checkout summary:", error);
-        document.getElementById("checkout-summary").textContent = "Failed to load summary.";
+        document.getElementById("checkout-summary").textContent = 
+            `Failed to load summary: ${error.message}`;
     });
 }
+
 
 function placeOrder(memberId, token) {
     fetch(`/checkout/place-order/${memberId}`, {
@@ -53,7 +76,7 @@ function placeOrder(memberId, token) {
     .then(body => {
         if (body.error) throw new Error(body.error);
         alert(body.message);
-        window.location.href = "/orders.html"; // Redirect to order history
+        window.location.href = "/orders.html"; 
     })
     .catch(error => {
         console.error("Error placing order:", error);
