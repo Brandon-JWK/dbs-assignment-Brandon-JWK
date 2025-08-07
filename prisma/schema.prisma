@@ -60,7 +60,7 @@ model product {
   imageUrl        String?   @map("image_url") @default("/images/product.png") @db.VarChar(255)
   manufacturedOn  DateTime? @map("manufactured_on") @db.Timestamp(6)
 
-  cartItems       cart_item[]
+  cartItems       cartItem[]
   reviews         review[]
   saleOrderItems  sale_order_item[]
   discounts       discount[] @relation("product_discount")
@@ -117,12 +117,12 @@ model cart {
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamp(6)
 
   member    member      @relation(fields: [memberId], references: [id], onDelete: Cascade)
-  cartItems cart_item[]
+  cartItems cartItem[]
 
   @@map("cart")
 }
 
-model cart_item {
+model cartItem {
   id        Int      @id @default(autoincrement())
   cartId    Int      @map("cart_id")
   productId Int      @map("product_id")

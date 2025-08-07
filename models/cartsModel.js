@@ -16,7 +16,7 @@ module.exports.createCartItem = async function createCartItem(memberId, productI
         }
 
         // Add the product to the cart
-        return await prisma.cart_item.create({
+        return await prisma.cartItem.create({
             data: {
                 quantity,
                 cartId: cart.id,
@@ -38,7 +38,7 @@ module.exports.getCartItems = async function getCartItems(memberId) {
         throw new Error("Invalid memberId");
     }
 
-    const items = await prisma.cart_item.findMany({
+    const items = await prisma.cartItem.findMany({
         where: { cart: { memberId } },
         include: { product: true }
     });
@@ -53,7 +53,7 @@ module.exports.getCartItems = async function getCartItems(memberId) {
 // Update cart item quantity
 module.exports.updateCartItem = async function updateCartItem(cartItemId, quantity) {
     try {
-        return await prisma.cart_item.update({
+        return await prisma.cartItem.update({
             where: { id: cartItemId },
             data: { quantity }
         });
@@ -68,7 +68,7 @@ module.exports.updateCartItem = async function updateCartItem(cartItemId, quanti
 // Delete cart item
 module.exports.deleteCartItem = async function deleteCartItem(cartItemId) {
     try {
-        return await prisma.cart_item.delete({ where: { id: cartItemId } });
+        return await prisma.cartItem.delete({ where: { id: cartItemId } });
     } catch (err) {
         if (err.code === SQL_ERROR_CODE.RECORD_NOT_FOUND) {
             throw new EMPTY_RESULT_ERROR(`Cart item ${cartItemId} not found.`);
@@ -78,7 +78,7 @@ module.exports.deleteCartItem = async function deleteCartItem(cartItemId) {
 };
 // Get cart summary (total items & total price)
 module.exports.getCartSummary = async function getCartSummary(memberId) {
-    const items = await prisma.cart_item.findMany({
+    const items = await prisma.cartItem.findMany({
         where: { cart: { memberId } },
         include: { product: true }
     });
