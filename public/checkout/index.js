@@ -76,7 +76,7 @@ function placeOrder(memberId, token) {
     .then(body => {
         if (body.error) throw new Error(body.error);
         alert(body.message);
-        window.location.href = "/orders.html"; 
+        window.location.href = "/order/index.html"; 
     })
     .catch(error => {
         console.error("Error placing order:", error);

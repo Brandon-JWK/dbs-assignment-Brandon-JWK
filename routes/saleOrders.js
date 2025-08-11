@@ -9,6 +9,11 @@ const router = express.Router();
 
 router.use(jwtMiddleware.verifyToken);
 
+// Member: get my orders
+router.get('/member', saleOrdersController.retrieveByMember);
+
+// Admin: get all orders (protect with role check)
+
 router.get('/', saleOrdersController.retrieveAll);
 
 

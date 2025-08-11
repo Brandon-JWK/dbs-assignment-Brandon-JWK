@@ -1,6 +1,6 @@
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
-const { EMPTY_RESULT_ERROR, SQL_ERROR_CODE, UNIQUE_VIOLATION_ERROR } = require('../errors');
+const { EMPTY_RESULT_ERROR, SQL_ERROR_CODE } = require('../errors');
 
 // Get checkout summary with discounts and shipping
 module.exports.getCheckoutSummary = async function (memberId) {
@@ -9,14 +9,21 @@ module.exports.getCheckoutSummary = async function (memberId) {
     }
 
     try {
-        // 1. Fetch cart items
-        const cartItems = await prisma.cart_item.findMany({
-            where: { cart: { memberId } },
-            include: { product: true }
+        // 1. Fetch cart items for member
+        const cart = await prisma.cart.findUnique({
+            where: { memberId },
+            include: {
+                cartItems: {
+                    include: { product: true }
+                }
+            }
         });
-        if (cartItems.length === 0) {
+
+        if (!cart || cart.cartItems.length === 0) {
             throw new EMPTY_RESULT_ERROR(`Cart is empty for member ${memberId}`);
         }
+
+        const cartItems = cart.cartItems;
 
         // 2. Calculate subtotal
         const subtotal = cartItems.reduce(
@@ -24,63 +31,75 @@ module.exports.getCheckoutSummary = async function (memberId) {
             0
         );
 
-        // 3. Fetch active discounts (all types)
+        // 3. Fetch active discounts
         const discounts = await prisma.discount.findMany({
             where: {
                 startDate: { lte: new Date() },
                 endDate: { gte: new Date() }
-            }
+            },
+            include: { products: true }
         });
 
         let productDiscountTotal = 0;
         const appliedDiscounts = [];
 
-        // 4. Apply quantity-based discounts per product (best tier)
+        // 4. Apply quantity-based discounts per product
         for (const item of cartItems) {
             const itemTotal = item.quantity * parseFloat(item.product.unitPrice);
-            const qtyDiscounts = discounts.filter(d =>
-                d.type === 'PRODUCT' && d.minQuantity && item.quantity >= d.minQuantity
+            const applicableDiscounts = discounts.filter(d =>
+                d.type === 'PRODUCT' &&
+                d.minQuantity &&
+                item.quantity >= d.minQuantity &&
+                d.products.some(p => p.id === item.product.id)
             );
-            if (qtyDiscounts.length > 0) {
-                const bestQtyDiscount = qtyDiscounts.reduce((prev, curr) =>
-                    prev.discountValue > curr.discountValue ? prev : curr
+
+            if (applicableDiscounts.length > 0) {
+                const bestDiscount = applicableDiscounts.reduce((a, b) =>
+                    a.discountValue > b.discountValue ? a : b
                 );
-                productDiscountTotal += itemTotal * bestQtyDiscount.discountValue;
-                appliedDiscounts.push(`Buy ${bestQtyDiscount.minQuantity} Get ${(bestQtyDiscount.discountValue * 100).toFixed(0)}% Off`);
+                productDiscountTotal += itemTotal * bestDiscount.discountValue;
+                appliedDiscounts.push(`Buy ${bestDiscount.minQuantity} Get ${(bestDiscount.discountValue * 100).toFixed(0)}% Off on ${item.product.name}`);
             }
         }
 
-        // 5. Apply cart amount-based discounts (best tier only)
-        const cartDiscounts = discounts.filter(d =>
-            d.type === 'PRODUCT' && d.minAmount && subtotal >= d.minAmount
+        // 5. Apply cart value-based discounts
+        const cartValueDiscounts = discounts.filter(d =>
+            d.type === 'PRODUCT' &&
+            d.minAmount &&
+            subtotal >= d.minAmount &&
+            !d.minQuantity
         );
-        if (cartDiscounts.length > 0) {
-            const bestCartDiscount = cartDiscounts.reduce((prev, curr) =>
-                prev.discountValue > curr.discountValue ? prev : curr
+
+        if (cartValueDiscounts.length > 0) {
+            const bestCartDiscount = cartValueDiscounts.reduce((a, b) =>
+                a.discountValue > b.discountValue ? a : b
             );
             productDiscountTotal += subtotal * bestCartDiscount.discountValue;
-            appliedDiscounts.push(`Spend $${bestCartDiscount.minAmount} Get ${(bestCartDiscount.discountValue * 100).toFixed(0)}% Off`);
+            appliedDiscounts.push(`Spend $${bestCartDiscount.minAmount} Get ${(bestCartDiscount.discountValue * 100).toFixed(0)}% Off Entire Cart`);
         }
 
-        // 6. Shipping discount logic
-        let shippingCost = 10; // default shipping
+        // 6. Shipping cost & discount
+        let shippingCost = 10; // Default shipping cost
         const shippingDiscounts = discounts.filter(d =>
-            d.type === 'SHIPPING' && d.minAmount && subtotal >= d.minAmount
+            d.type === 'SHIPPING' &&
+            d.minAmount &&
+            subtotal >= d.minAmount
         );
+
         if (shippingDiscounts.length > 0) {
-            // Pick the best (lowest cost)
-            const bestShippingDiscount = shippingDiscounts.reduce((prev, curr) =>
-                prev.minAmount > curr.minAmount ? prev : curr
+            const bestShippingDiscount = shippingDiscounts.reduce((a, b) =>
+                a.discountValue > b.discountValue ? a : b
             );
-            shippingCost = bestShippingDiscount.discountValue === 0 ? 0 : shippingCost * (1 - bestShippingDiscount.discountValue);
             if (bestShippingDiscount.discountValue === 0) {
+                shippingCost = 0;
                 appliedDiscounts.push(`Free Shipping Over $${bestShippingDiscount.minAmount}`);
             } else {
+                shippingCost *= (1 - bestShippingDiscount.discountValue);
                 appliedDiscounts.push(`${(bestShippingDiscount.discountValue * 100).toFixed(0)}% Off Shipping Over $${bestShippingDiscount.minAmount}`);
             }
         }
 
-        // 7. Calculate final total
+        // 7. Final total
         const finalTotal = subtotal - productDiscountTotal + shippingCost;
 
         return {
@@ -88,7 +107,7 @@ module.exports.getCheckoutSummary = async function (memberId) {
             productDiscountTotal: productDiscountTotal.toFixed(2),
             shippingCost: shippingCost.toFixed(2),
             finalTotal: finalTotal.toFixed(2),
-            appliedDiscounts: [...new Set(appliedDiscounts)] // remove duplicates
+            appliedDiscounts: [...new Set(appliedDiscounts)]
         };
 
     } catch (err) {
@@ -96,7 +115,6 @@ module.exports.getCheckoutSummary = async function (memberId) {
         throw new Error(`Checkout calculation failed: ${err.message}`);
     }
 };
-
 
 // Place order using stored procedure
 module.exports.placeOrder = async function (memberId) {
