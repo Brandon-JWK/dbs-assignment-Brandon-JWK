@@ -33,7 +33,6 @@ module.exports.getCheckoutSummary = async function (memberId) {
 
         // 3. Fetch active discounts
         const now = new Date();
-
         const discounts = await prisma.discount.findMany({
             where: {
                 startDate: { lte: now },
@@ -61,7 +60,7 @@ module.exports.getCheckoutSummary = async function (memberId) {
                 d.product_discounts.some(pd => {
                     // prefer the scalar from the join; fallback to included product.id
                     const pdProductId = pd.product_id ?? pd.product?.id;
-                    return pdProductId === item.productId || pdProductId === item.product.id;
+                    return pdProductId === item.product.id;
                 })
 
             );
@@ -70,8 +69,11 @@ module.exports.getCheckoutSummary = async function (memberId) {
                 const bestDiscount = applicableDiscounts.reduce((a, b) =>
                     a.discountValue > b.discountValue ? a : b
                 );
-                productDiscountTotal += itemTotal * bestDiscount.discountValue;
-                appliedDiscounts.push(`Buy ${bestDiscount.minQuantity} Get ${(bestDiscount.discountValue * 100).toFixed(0)}% Off on ${item.product.name}`);
+                const dv = Number(bestDiscount.discountValue);
+                productDiscountTotal += itemTotal * dv;
+                appliedDiscounts.push(
+                    `Buy ${bestDiscount.minQuantity} Get ${(dv * 100).toFixed(0)}% Off on ${item.product.name}`
+                );
             }
         }
 
@@ -87,8 +89,11 @@ module.exports.getCheckoutSummary = async function (memberId) {
             const bestCartDiscount = cartValueDiscounts.reduce((a, b) =>
                 a.discountValue > b.discountValue ? a : b
             );
-            productDiscountTotal += subtotal * bestCartDiscount.discountValue;
-            appliedDiscounts.push(`Spend $${bestCartDiscount.minAmount} Get ${(bestCartDiscount.discountValue * 100).toFixed(0)}% Off Entire Cart`);
+            const dv = Number(bestCartDiscount.discountValue);
+            productDiscountTotal += subtotal * dv;
+            appliedDiscounts.push(
+                `Spend $${bestCartDiscount.minAmount} Get ${(dv * 100).toFixed(0)}% Off Entire Cart`
+            );
         }
 
         // 6. Shipping cost & discount
@@ -103,12 +108,13 @@ module.exports.getCheckoutSummary = async function (memberId) {
             const bestShippingDiscount = shippingDiscounts.reduce((a, b) =>
                 a.discountValue > b.discountValue ? a : b
             );
-            if (bestShippingDiscount.discountValue === 0) {
+            const dv = Number(bestShippingDiscount.discountValue);
+            if (dv >= 1) {
                 shippingCost = 0;
                 appliedDiscounts.push(`Free Shipping Over $${bestShippingDiscount.minAmount}`);
-            } else {
-                shippingCost *= (1 - bestShippingDiscount.discountValue);
-                appliedDiscounts.push(`${(bestShippingDiscount.discountValue * 100).toFixed(0)}% Off Shipping Over $${bestShippingDiscount.minAmount}`);
+            } else if (dv > 0) {
+                shippingCost = shippingCost * (1 - dv);
+                appliedDiscounts.push(`${(dv * 100).toFixed(0)}% Off Shipping Over $${bestShippingDiscount.minAmount}`);
             }
         }
 
@@ -135,11 +141,19 @@ module.exports.placeOrder = async function (memberId) {
         throw new Error("Invalid memberId");
     }
 
+    const cart = await prisma.cart.findUnique({
+        where: { memberId },
+        include: { cartItems: true }
+    });
+    if (!cart || cart.cartItems.length === 0) {
+        throw new EMPTY_RESULT_ERROR(`Cart is empty for member ${memberId}`);
+    }
+
+
     try {
-        await prisma.$executeRawUnsafe(`CALL place_orders2(${memberId});`);
+        await prisma.$executeRawUnsafe(`CALL place_orders(${memberId});`);
         return `Order placed successfully for member ${memberId}`;
     } catch (err) {
-        if (err.code === SQL_ERROR_CODE) throw new Error("SQL execution failed");
         throw new Error(`Failed to place order: ${err.message}`);
     }
 };

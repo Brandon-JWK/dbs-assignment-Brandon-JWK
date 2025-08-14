@@ -33,12 +33,15 @@ module.exports.placeOrder = function (req, res) {
         .then(message => res.json({ message }))
         .catch(err => {
             if (err instanceof EMPTY_RESULT_ERROR) {
-                return res.status(404).json({ error: err.message });
-            } else if (err instanceof UNIQUE_VIOLATION_ERROR) {
+                return res.status(400).json({ error: err.message, code: "EMPTY_CART" });
+            }
+            if (err.code === 'P2002' || err instanceof UNIQUE_VIOLATION_ERROR) {
                 return res.status(409).json({ error: "Duplicate entry detected" });
-            } else if (err instanceof DUPLICATE_TABLE_ERROR) {
+            }
+            if (err instanceof DUPLICATE_TABLE_ERROR) {
                 return res.status(500).json({ error: "Database schema conflict" });
             }
-            return res.status(400).json({ error: err.message });
+            console.error("placeOrder failed:", err);
+            return res.status(500).json({ error: "Internal server error" });
         });
 };
