@@ -32,12 +32,18 @@ module.exports.getCheckoutSummary = async function (memberId) {
         );
 
         // 3. Fetch active discounts
+        const now = new Date();
+
         const discounts = await prisma.discount.findMany({
             where: {
-                startDate: { lte: new Date() },
-                endDate: { gte: new Date() }
+                startDate: { lte: now },
+                endDate: { gte: now },
             },
-            include: { products: true }
+            include: { 
+                product_discounts: {
+                    include: { product: true }
+                }, 
+            }
         });
 
         let productDiscountTotal = 0;
@@ -46,11 +52,18 @@ module.exports.getCheckoutSummary = async function (memberId) {
         // 4. Apply quantity-based discounts per product
         for (const item of cartItems) {
             const itemTotal = item.quantity * parseFloat(item.product.unitPrice);
+
+            // Gather all product-level discounts that map to this product
             const applicableDiscounts = discounts.filter(d =>
                 d.type === 'PRODUCT' &&
                 d.minQuantity &&
                 item.quantity >= d.minQuantity &&
-                d.products.some(p => p.id === item.product.id)
+                d.product_discounts.some(pd => {
+                    // prefer the scalar from the join; fallback to included product.id
+                    const pdProductId = pd.product_id ?? pd.product?.id;
+                    return pdProductId === item.productId || pdProductId === item.product.id;
+                })
+
             );
 
             if (applicableDiscounts.length > 0) {
@@ -123,7 +136,7 @@ module.exports.placeOrder = async function (memberId) {
     }
 
     try {
-        await prisma.$executeRawUnsafe(`CALL place_orders(${memberId});`);
+        await prisma.$executeRawUnsafe(`CALL place_orders2(${memberId});`);
         return `Order placed successfully for member ${memberId}`;
     } catch (err) {
         if (err.code === SQL_ERROR_CODE) throw new Error("SQL execution failed");

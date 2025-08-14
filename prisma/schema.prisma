@@ -4,19 +4,162 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = "postgresql://postgres:Barney1234!@localhost:5432/manufacturer"
+  url      = env("DATABASE_URL")
 }
 
-model manufacturer {
-  id               Int       @id @default(autoincrement())
-  firm_name        String    @db.VarChar(255)
-  origin           String    @db.VarChar(100)
-  description      String?
-  location         String?   @db.VarChar(255)
-  website          String?   @db.VarChar(255)
-  support_email    String    @db.VarChar(50)
-  employee_count   Int?
-  founded_since    DateTime? @db.Date
-  is_operational   Boolean?
-  product_category String?   @db.VarChar(100)
+model comment {
+  id                Int       @id @default(autoincrement())
+  memberId          Int?      @map("member_id")
+  reviewId          Int?      @map("review_id")
+  commentText       String?   @map("comment_text")
+  parentCommentId   Int?      @map("parent_comment_id")
+  createdAt         DateTime? @default(now()) @map("created_at") @db.Timestamp(6)
+  member        member?   @relation(fields: [memberId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  parentComment comment?  @relation("comment_to_comment", fields: [parentCommentId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  childComments comment[] @relation("comment_to_comment")
+  review        review?   @relation(fields: [reviewId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  @@map("comment")
+}
+
+model member {
+  id       Int      @id @default(autoincrement())
+  username String   @unique @db.VarChar(50)
+  email    String   @unique @db.VarChar(50)
+  dob      DateTime @db.Date
+  password String   @db.VarChar(255)
+  role     Int
+  gender   String   @db.Char(1)
+  cart        cart?
+  comment     comment[]
+  memberRole  member_role @relation(fields: [role], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_member_role_id")
+  review      review[]
+  saleOrders  sale_order[]
+  @@map("member")
+}
+
+model member_role {
+  id     Int      @id @default(autoincrement())
+  name   String?  @db.VarChar(25)
+  members member[]
+  @@map("member_role")
+}
+
+model product {
+  id              Int       @id @default(autoincrement())
+  name            String?   @db.VarChar(255)
+  description     String?
+  unitPrice       Decimal   @map("unit_price") @db.Decimal
+  stockQuantity   Decimal   @map("stock_quantity") @default(0) @db.Decimal
+  country         String?   @db.VarChar(100)
+  productType     String?   @map("product_type") @db.VarChar(50)
+  imageUrl        String?   @map("image_url") @default("/images/product.png") @db.VarChar(255)
+  manufacturedOn  DateTime? @map("manufactured_on") @db.Timestamp(6)
+  cartItems       cartItem[]
+  reviews         review[]
+  saleOrderItems  sale_order_item[]
+  product_discounts product_discount[]
+  @@map("product")
+}
+
+model review {
+  id           Int       @id @default(autoincrement())
+  memberId     Int?      @map("member_id")
+  productId    Int?      @map("product_id")
+  rating       Int?
+  reviewText   String?   @map("review_text")
+  lastUpdated  DateTime? @map("last_updated") @default(now()) @db.Timestamp(6)
+  comments comment[]
+  member   member?  @relation(fields: [memberId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  product  product? @relation(fields: [productId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  @@unique([memberId, productId], map: "one_review_per_product_per_member")
+  @@map("review")
+}
+
+model sale_order {
+  id             Int      @id @default(autoincrement())
+  memberId       Int?     @map("member_id")
+  orderDatetime  DateTime @map("order_datetime") @db.Timestamp(6)
+  status         String?  @db.VarChar(10)
+  member         member?          @relation(fields: [memberId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_sale_order_member")
+  saleOrderItems sale_order_item[]
+  shipping       shipping?
+  order_discounts order_discount[]
+  @@map("sale_order")
+}
+
+model sale_order_item {
+  id           Int     @id @default(autoincrement())
+  saleOrderId  Int     @map("sale_order_id")
+  productId    Int     @map("product_id")
+  quantity     Decimal @db.Decimal
+  product   product    @relation(fields: [productId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_sale_order_item_product")
+  saleOrder sale_order @relation(fields: [saleOrderId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_sale_order_item_sale_order")
+  @@map("sale_order_item")
+}
+
+model cart {
+  id        Int      @id @default(autoincrement())
+  memberId  Int      @unique @map("member_id")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamp(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamp(6)
+  member    member      @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  cartItems cartItem[]
+  @@map("cart")
+}
+
+model cartItem {
+  id        Int      @id @default(autoincrement())
+  cartId    Int      @map("cart_id")
+  productId Int      @map("product_id")
+  quantity  Int      @default(1)
+  addedAt   DateTime @map("added_at") @default(now()) @db.Timestamp(6)
+  cart    cart    @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product product @relation(fields: [productId], references: [id], onDelete: NoAction)
+  @@map("cart_item")
+}
+
+model discount {
+  id            Int      @id @default(autoincrement())
+  type          String
+  description   String
+  discountValue Float    @map("discount_value")
+  minQuantity   Int?     @map("min_quantity")
+  minAmount     Float?   @map("min_amount")
+  startDate     DateTime @map("start_date")
+  endDate       DateTime @map("end_date")
+  product_discounts product_discount[]
+  order_discounts   order_discount[]
+  @@map("discount")
+}
+
+model product_discount {
+  product_id  Int
+  discount_id Int
+
+  product  product  @relation(fields: [product_id], references: [id], onDelete: Cascade)
+  discount discount @relation(fields: [discount_id], references: [id], onDelete: Cascade)
+
+  @@id([product_id, discount_id])
+  @@map("product_discount")
+}
+
+model order_discount {
+  sale_order_id Int
+  discount_id   Int
+
+  sale_order sale_order @relation(fields: [sale_order_id], references: [id], onDelete: Cascade)
+  discount   discount   @relation(fields: [discount_id], references: [id], onDelete: Cascade)
+
+  @@id([sale_order_id, discount_id])
+  @@map("order_discount")
+}
+
+model shipping {
+  id          Int    @id @default(autoincrement())
+  saleOrderId Int    @unique @map("sale_order_id")
+  address     String
+  method      String
+  cost        Float
+  saleOrder sale_order @relation(fields: [saleOrderId], references: [id])
+  @@map("shipping")
 }
