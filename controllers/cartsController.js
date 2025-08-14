@@ -73,7 +73,7 @@ module.exports.deleteCartItem = function deleteCartItem(req, res) {
         });
 };
 
-// Get a summary of the cart (subtotal, discounts, shipping cost, final total)
+// Get a summary of the cart (subtotal, discounts, final total)
 module.exports.getCartSummary = function getCartSummary(req, res) {
     const memberId = parseInt(req.params.memberId);
 
