@@ -3,7 +3,10 @@ const { EMPTY_RESULT_ERROR, UNIQUE_VIOLATION_ERROR, DUPLICATE_TABLE_ERROR } = re
 
 // Get checkout summary
 module.exports.getCheckoutSummary = function (req, res) {
-    const memberId = parseInt(req.params.memberId);
+    const memberId = req.user?.memberId;
+    if (!Number.isInteger(memberId) || memberId <= 0) {
+        return res.status(401).json({ error: "Unauthorized" });
+    }
 
     checkoutModel.getCheckoutSummary(memberId)
         .then(summary => res.json({ checkoutSummary: summary }))
@@ -21,7 +24,10 @@ module.exports.getCheckoutSummary = function (req, res) {
 
 // Place order
 module.exports.placeOrder = function (req, res) {
-    const memberId = parseInt(req.params.memberId);
+    const memberId = req.user?.memberId;
+    if (!Number.isInteger(memberId) || memberId <= 0) {
+        return res.status(401).json({ error: "Unauthorized" });
+    }
 
     checkoutModel.placeOrder(memberId)
         .then(message => res.json({ message }))

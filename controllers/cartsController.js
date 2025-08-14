@@ -34,7 +34,7 @@ module.exports.getCartItems = function getCartItems(req, res) {
         .then(items => res.json({ cartItems: items }))
         .catch(err => {
             if (err instanceof EMPTY_RESULT_ERROR) {
-                return res.status(404).json({ error: `No items found for member ${memberId}.` });
+                return res.status(404).json({ error: `No items found for member ${memberIdFromToken}.` });
             }
             res.status(400).json({ error: err.message });
         });
