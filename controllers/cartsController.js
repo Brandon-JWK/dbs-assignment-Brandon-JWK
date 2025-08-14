@@ -25,9 +25,12 @@ module.exports.addCartItem = function addCartItem(req, res) {
 
 // Retrieve all cart items for a specific member
 module.exports.getCartItems = function getCartItems(req, res) {
-    const memberId = parseInt(req.params.memberId);
+    const memberIdFromToken = req.user?.memberId; 
+    if (!Number.isInteger(memberIdFromToken) || memberIdFromToken <= 0) {
+        return res.status(401).json({ error: "Unauthorized" });
+    }
 
-    cartModel.getCartItems(memberId)
+    cartModel.getCartItems(memberIdFromToken)
         .then(items => res.json({ cartItems: items }))
         .catch(err => {
             if (err instanceof EMPTY_RESULT_ERROR) {

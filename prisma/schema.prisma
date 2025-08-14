@@ -82,7 +82,6 @@ model sale_order {
   status         String?  @db.VarChar(10)
   member         member?          @relation(fields: [memberId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_sale_order_member")
   saleOrderItems sale_order_item[]
-  shipping       shipping?
   order_discounts order_discount[]
   @@map("sale_order")
 }
@@ -152,14 +151,4 @@ model order_discount {
 
   @@id([sale_order_id, discount_id])
   @@map("order_discount")
-}
-
-model shipping {
-  id          Int    @id @default(autoincrement())
-  saleOrderId Int    @unique @map("sale_order_id")
-  address     String
-  method      String
-  cost        Float
-  saleOrder sale_order @relation(fields: [saleOrderId], references: [id])
-  @@map("shipping")
 }
