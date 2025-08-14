@@ -2,17 +2,19 @@ const { EMPTY_RESULT_ERROR, SQL_ERROR_CODE, UNIQUE_VIOLATION_ERROR } = require('
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 
-// helper
-async function assertStock(productId, requestedQty) {
-  const product = await prisma.product.findUnique({
-    where: { id: productId },
-    select: { stockQuantity: true } // camelCase client field
+// Ensure a cart item belongs to the given member
+module.exports.assertCartItemOwnership = async function assertCartItemOwnership(cartItemId, memberId) {
+  const item = await prisma.cartItem.findUnique({
+    where: { id: cartItemId },
+    include: { cart: { select: { memberId: true } } }
   });
-  if (!product) throw new Error("Product not found");
-  if (requestedQty > product.stockQuantity) {
-    throw new Error(`Insufficient stock. Available: ${product.stockQuantity}`);
+  if (!item) {
+    throw new EMPTY_RESULT_ERROR(`Cart item ${cartItemId} not found.`);
   }
-}
+  if (item.cart.memberId !== memberId) {
+    throw new Error('Forbidden');
+  }
+};
 
 // Add item to cart
 module.exports.createCartItem = async function createCartItem(memberId, productId, quantity) {
@@ -35,17 +37,9 @@ module.exports.createCartItem = async function createCartItem(memberId, productI
     });
 
     if (existing) {
-      // Merge quantities, but guard with stock check
-      const newQty = existing.quantity + quantity;
-      await assertStock(productId, newQty);
-      return await prisma.cartItem.update({
-        where: { id: existing.id },
-        data: { quantity: newQty }
-      });
+      return Promise.reject(new UNIQUE_VIOLATION_ERROR("Item already exists in cart. Update quantity instead."));
     }
 
-    // New line item; guard with stock check
-    await assertStock(productId, quantity);
     return await prisma.cartItem.create({
       data: {
         quantity,
@@ -88,18 +82,6 @@ module.exports.updateCartItem = async function updateCartItem(cartItemId, quanti
   }
 
   try {
-    // Load item to know which product's stock to check
-    const item = await prisma.cartItem.findUnique({
-      where: { id: cartItemId },
-      include: { product: { select: { id: true } } }
-    });
-    if (!item) {
-      throw new EMPTY_RESULT_ERROR(`Cart item ${cartItemId} not found.`);
-    }
-
-    // Guard with stock check for the new quantity
-    await assertStock(item.product.id, quantity);
-
     return await prisma.cartItem.update({
       where: { id: cartItemId },
       data: { quantity }
