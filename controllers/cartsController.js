@@ -28,9 +28,12 @@ module.exports.addCartItem = function addCartItem(req, res) {
 // Retrieve all cart items for a specific member
 module.exports.getCartItems = function getCartItems(req, res) {
     const memberId = req.user?.memberId; 
-
+    const paramMemberId = parseInt(req.params.memberId, 10);
     if (!Number.isInteger(memberId) || memberId <= 0) {
         return res.status(401).json({ error: "Unauthorized" });
+    }
+    if (paramMemberId !== memberId) {
+        return res.status(403).json({ error: "Forbidden: mismatched memberId" });
     }
 
     cartModel.getCartItems(memberId)
