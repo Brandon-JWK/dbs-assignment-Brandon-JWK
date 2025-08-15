@@ -22,6 +22,10 @@ This web application simulates an online shopping platform with the following co
     DATABASE_URL_MANUFACTURER = postgresql://postgres:Barney1234!@localhost:5432/database
     DB_CONNECTION_LIMIT=1
     PORT=3000
+    JWT_SECRET_KEY=
+    JWT_EXPIRES_IN=1d
+    JWT_ALGORITHM=HS256
+
     ```
 
 3. Update the .env content with your own database credentials.
