@@ -16,7 +16,7 @@ module.exports.verifyToken = function (req, res, next) {
     // Split at the space to get the token part
     const bearer = bearerHeader.split(' ');
     // Get token from array
-    const token = bearer[0];
+    const token = bearer[1];
 
     try {
         // Verify token

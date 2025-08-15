@@ -32,7 +32,7 @@ This web application simulates an online shopping platform with the following co
 
 6. You should see `App listening on port 3000`
 
-8. (Optional) install the plugins recommended in `.vscode/extensions.json`
+7. (Optional) install the plugins recommended in `.vscode/extensions.json`
 
 ## Instructions
 
@@ -122,6 +122,56 @@ Route:
 /dashboard/topSellingProducts
 (mapped to membersController.retrieveTopSellingProducts)
 
+# Cart Management
+
+Members can add products to their cart, update quantities, remove items, and view their cart summary.
+
+Models:
+
+cartsModel.js — retrieveAll, retrieveById, create, update, remove
+
+Routes:
+
+/carts/:memberId — Retrieve all cart items for a member.
+
+/carts/:memberId/summary — Retrieve cart summary (total quantity and price).
+
+/carts/create — Add a new item to the cart.
+
+/carts/update/:itemId — Update quantity for a cart item.
+
+/carts/delete/:itemId — Remove a cart item.
+
+# Checkout
+
+Processes the member’s cart into an order if items have sufficient stock and applies active discounts.
+
+Models:
+
+checkoutModel.js — fetchCheckoutSummary, placeOrder
+
+Routes:
+
+/checkout/:memberId — Retrieve checkout summary for a member.
+
+/checkout/place — Place an order from the member’s active cart.
+
+# Transaction Management
+
+Ensures atomic order creation and stock updates using a stored procedure to handle partial or full order processing.
+
+Stored Procedure:
+
+place_orders(memberId) — Processes available items, deducts stock, creates orders, and leaves unprocessed items in the cart.
+
+Models:
+
+ordersModel.js — Calls place_orders_wrapper.
+
+Routes:
+
+/orders/place — Executes the stored procedure to create an order for the current member.
+
 # Notes
 If you want to run the backend you have to change the token bearer array so that it selects 0
 
@@ -134,16 +184,43 @@ Review and comment validation is done at the database level using stored procedu
 # Project Structure
 /project-root
 │
-├── controllers/           # Express controller files
-├── models/                # DB model query functions
-├── routes/                # Express routes
+├── controllers/      # Express controller files
+│  ├── cartsController.js     # Handles cart-related requests (CRUD & summary)
+│  ├── checkoutController.js   # Handles checkout-related requests and validations
+│  ├── ordersController.js    # Handles order placement via stored procedures
+│  ├── reviewsController.js    # Handles creating, updating, deleting, and retrieving reviews
+│  ├── commentsController.js   # Handles nested comment creation, retrieval, and deletion
+│  ├── membersController.js    # Handles member management and dashboard analytics
+│  └── … (other supporting controllers)
+│
+├── models/         # DB model query functions
+│  ├── cartsModel.js       # ORM queries for cart items and summary
+│  ├── checkoutModel.js     # ORM queries for checkout summary and order placement
+│  ├── ordersModel.js      # Calls stored procedure for transaction handling
+│  ├── reviewsModel.js     # ORM queries for review management
+│  ├── commentsModel.js    # ORM queries for nested comment management
+│  ├── membersModel.js     # ORM queries for member data and analytics
+│  └── … (other feature models)
+│
+├── routes/         # Express routes
+│  ├── carts.js        # Cart routes (CRUD & summary)
+│  ├── checkout.js      # Checkout routes
+│  ├── orders.js       # Order placement routes
+│  ├── review.js       # Review routes
+│  ├── comment.js      # Comment routes
+│  ├── dashboard.js     # Admin dashboard routes
+│  └── … (other feature routes)
+│
 ├── public/
-│   ├── review/            # HTML & JS for review feature
-│   ├── product/           # HTML & JS to show reviews & comments
-│   └── dashboard/         # Admin dashboards
+│  ├── cart/         # HTML & JS for cart feature
+│  ├── checkout/      # HTML & JS for checkout feature
+│  ├── review/       # HTML & JS for review feature
+│  ├── product/      # HTML & JS to show reviews & nested comments
+│  ├── dashboard/     # Admin dashboards for analytics
+│  └── … (other frontend assets)
 │
-├── db/                    # SQL functions backup scripts
+│  ├── functions_&_stored_procedures.sql
 │
-├── .env                   # Environment variables
+├── .env           # Environment variables
 ├── package.json
 └── README.md
