@@ -18,8 +18,8 @@ This web application simulates an online shopping platform with the following co
     DB_PASSWORD=
     DB_HOST=
     DB_DATABASE=
-    DATABASE_URL= postgresql://user:password@localhost:5432/database
-    DATABASE_URL_MANUFACTURER = postgresql://user:password@localhost:5432/database
+    DATABASE_URL=postgresql://user:password@localhost:5432/database
+    DATABASE_URL_MANUFACTURER=postgresql://user:password@localhost:5432/database
     DB_CONNECTION_LIMIT=1
     PORT=3000
     JWT_SECRET_KEY=
