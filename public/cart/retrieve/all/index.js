@@ -77,6 +77,7 @@ function renderCartItems(cartItems, token) {
     row.classList.add('product');
     row.dataset.id = cartItem.id;
 
+    const nameCell = document.createElement('td');
     const descriptionCell = document.createElement('td');
     const countryCell = document.createElement('td');
     const subTotalCell = document.createElement('td');
@@ -85,6 +86,7 @@ function renderCartItems(cartItems, token) {
     const updateButtonCell = document.createElement('td');
     const deleteButtonCell = document.createElement('td');
 
+    nameCell.textContent = cartItem.product.name;
     descriptionCell.textContent = cartItem.product.description;
     countryCell.textContent = cartItem.product.country;
     unitPriceCell.textContent = currency(cartItem.product.unitPrice);
@@ -145,6 +147,7 @@ function renderCartItems(cartItems, token) {
     deleteButtonCell.appendChild(deleteButton);
 
     row.append(
+      nameCell,
       descriptionCell,
       countryCell,
       subTotalCell,

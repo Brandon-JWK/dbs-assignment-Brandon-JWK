@@ -64,7 +64,12 @@ module.exports.getCartItems = async function getCartItems(memberId) {
 
     const items = await prisma.cartItem.findMany({
         where: { cart: { memberId } },
-        include: { product: true }
+        include: { product: true },
+        orderBy: {
+          product: {
+            name: "asc"   // ascending alphabetical order
+          }
+        }
     });
 
     if (items.length === 0) {
