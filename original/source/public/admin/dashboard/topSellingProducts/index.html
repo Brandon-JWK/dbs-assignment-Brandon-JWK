@@ -1,0 +1,41 @@
+<html>
+
+<head>
+    <title>Top Selling Products</title>
+    <link href="/main.css" rel="stylesheet" />
+    <link href="../index.css" rel="stylesheet" />
+    <script src="./index.js" type="text/javascript" defer></script>
+    <script src="../../authAdmin.js" defer></script>
+    <script src="../../headerAdmin.js" defer></script>
+</head>
+
+<body>
+    <div id="admin-header-container"></div>
+
+    <section>
+        <h1>Top Selling Products</h1>
+        <div>
+            <form class="search">
+                <label for="limitCount">Limit:</label>
+                <input type="number" name="limitCount" id="limitCount" placeholder="e.g. 10" />
+
+                <button type="submit">Search</button>
+            </form>
+        </div>
+
+        <table border="1">
+            <thead>
+                <tr>
+                    <th>Product ID</th>
+                    <th>Name</th>
+                    <th>Product Type</th>
+                    <th>Total Units Sold</th>
+                    <th>Total Revenue</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </section>
+</body>
+
+</html>

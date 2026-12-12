@@ -16,3 +16,5 @@ Rejecting the whole cart would simplify confirmation but would remove the origin
 - Set `P04_PLAYWRIGHT` to an installed Playwright module and run `python -B scripts/verify_checkout.py --browser` to check the UI in Edge. Set `P04_CAPTURE_DIRECTORY` to save captures. Add `--original` to capture the preserved source in the portfolio workspace.
 
 The locked Prisma CLI is 5.22.0 and the client is 5.15.0. Generation reports the version mismatch. The checkout checks passed with the locked versions.
+
+The [original snapshot and its screenshots](../original/README.md) are available beside the app. The [current screenshots](evidence/checkout-summary-1440.png) and [scenario expectations](fixtures/checkout-baseline.sql) are under `docs/`.

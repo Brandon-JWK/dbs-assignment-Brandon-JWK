@@ -2,6 +2,8 @@
 
 This is a portfolio revamp of the Database Systems school project. The first update clarifies which items were ordered and which stayed in the cart. See the [checkout review](docs/CHECKOUT.md) to start a disposable PostgreSQL database and try the fictional demos.
 
+[Preserved school snapshot](original/README.md) · [Original checkout](original/evidence/checkout-original-1440.png) · [Revamped checkout](docs/evidence/checkout-summary-1440.png) · [Mobile partial order](docs/evidence/checkout-partial-390.png)
+
 This web application simulates an online shopping platform with the following core features:
 - Product browsing
 - Member registration and login

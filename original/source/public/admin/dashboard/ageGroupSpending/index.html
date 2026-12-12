@@ -1,0 +1,48 @@
+<html>
+<head>
+    <title>Age Group Spending</title>
+    <link href="/main.css" rel="stylesheet" />
+    <link href="../index.css" rel="stylesheet" />
+    <script src="./index.js" type="text/javascript" defer></script>
+    <script src="../../authAdmin.js" defer></script>
+    <script src="../../headerAdmin.js" defer></script>
+</head>
+
+<body>
+    <div id="admin-header-container"></div>
+
+    <section>
+        <h1>Age Group Spending</h1>
+        <div>
+            <form class="search">
+                <div>
+                    <label><strong>Gender:</strong></label><br>
+                    <label><input type="radio" name="gender" value="M"> Male</label><br>
+                    <label><input type="radio" name="gender" value="F"> Female</label><br>
+                    <label><input type="radio" name="gender" value="" checked> All</label>
+                </div>
+
+                <label for="minMemberSpending">Min Member Spending:</label>
+                <input type="number" name="minMemberSpending" id="minMemberSpending" />
+
+                <label for="minTotalSpending">Min Total Spending:</label>
+                <input type="number" name="minTotalSpending" id="minTotalSpending" />
+
+                <button type="submit">Search</button>
+            </form>
+        </div>
+
+        <table border="1">
+            <thead>
+                <tr>
+                    <th>Age Group</th>
+                    <th>Total Spending</th>
+                    <th>Member Count</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </section>
+</body>
+
+</html>

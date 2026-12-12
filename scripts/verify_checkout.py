@@ -96,7 +96,7 @@ def main():
                 )
                 if options.original:
                     env.update(
-                        P04_APP_SOURCE=str(ROOT.parent / "original" / "source"),
+                        P04_APP_SOURCE=str(ROOT / "original" / "source"),
                         NODE_PATH=str(ROOT / "node_modules"),
                     )
                 script = "checkout-browser.cjs" if options.browser else "checkout-http.cjs"
