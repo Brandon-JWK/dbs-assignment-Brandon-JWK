@@ -1,6 +1,7 @@
 """Run the SQL checkout scenarios against a fresh localhost database."""
 
 from concurrent.futures import ThreadPoolExecutor
+import argparse
 import os
 from pathlib import Path
 import secrets
@@ -44,6 +45,10 @@ def verify_orders(psql):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--http", action="store_true", help="Exercise checkout through the Express routes")
+    options = parser.parse_args()
+
     with socket.socket() as reservation:
         reservation.bind(("127.0.0.1", 0))
         port = reservation.getsockname()[1]
@@ -79,7 +84,14 @@ def main():
             )
             psql("-f", ROOT / "functions_and_stored_procedures.sql")
             psql("-f", ROOT / "docs" / "fixtures" / "checkout.sql")
-            verify_orders(psql)
+            if options.http:
+                env.update(
+                    DATABASE_URL=f"postgresql://{USER}:{password}@127.0.0.1:{port}/postgres",
+                    JWT_SECRET_KEY=secrets.token_urlsafe(32),
+                )
+                checked("node", ROOT / "scripts" / "checkout-http.cjs", cwd=ROOT, env=env)
+            else:
+                verify_orders(psql)
         finally:
             if (data / "postmaster.pid").exists():
                 checked(PG_BIN / "pg_ctl.exe", "stop", "-D", data, "-m", "fast", "-w",

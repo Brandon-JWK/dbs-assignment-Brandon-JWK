@@ -30,7 +30,19 @@ module.exports.placeOrder = function (req, res) {
     }
 
     checkoutModel.placeOrder(memberId)
-        .then(message => res.json({ message }))
+        .then(outcome => {
+            if (outcome.orderedLines === 0) {
+                return res.status(409).json({
+                    ...outcome,
+                    code: 'NO_ITEMS_ORDERED',
+                    error: 'No items were ordered. Your items are still in your cart.'
+                });
+            }
+            const message = outcome.skippedLines
+                ? `Order #${outcome.orderId} placed. Some items are still in your cart.`
+                : `Order #${outcome.orderId} placed.`;
+            return res.json({ ...outcome, message });
+        })
         .catch(err => {
             if (err instanceof EMPTY_RESULT_ERROR) {
                 return res.status(400).json({ error: err.message, code: "EMPTY_CART" });

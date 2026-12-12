@@ -1,6 +1,5 @@
-const { PrismaClient } = require('@prisma/client');
-const prisma = new PrismaClient();
-const { EMPTY_RESULT_ERROR, SQL_ERROR_CODE } = require('../errors');
+const prisma = require('../prisma/prismaClient');
+const { EMPTY_RESULT_ERROR } = require('../errors');
 
 // Get checkout summary with discounts and shipping
 module.exports.getCheckoutSummary = async function (memberId) {
@@ -141,19 +140,20 @@ module.exports.placeOrder = async function (memberId) {
         throw new Error("Invalid memberId");
     }
 
-    const cart = await prisma.cart.findUnique({
-        where: { memberId },
-        include: { cartItems: true }
+    return prisma.$transaction(async transaction => {
+        // Serialize checkout requests for this cart before reading its current contents.
+        const [cart] = await transaction.$queryRaw`
+            SELECT id FROM public.cart WHERE member_id = ${memberId}::integer FOR UPDATE
+        `;
+        if (!cart || !(await transaction.cartItem.count({ where: { cartId: cart.id } }))) {
+            throw new EMPTY_RESULT_ERROR('Your cart is empty.');
+        }
+
+        const [result] = await transaction.$queryRaw`CALL public.place_orders(${memberId}::integer)`;
+        return {
+            orderId: result.processed_count > 0 ? result.order_id : null,
+            orderedLines: result.processed_count,
+            skippedLines: result.skipped_count
+        };
     });
-    if (!cart || cart.cartItems.length === 0) {
-        throw new EMPTY_RESULT_ERROR(`Cart is empty for member ${memberId}`);
-    }
-
-
-    try {
-        await prisma.$executeRawUnsafe(`CALL place_orders(${memberId});`);
-        return `Order placed successfully for member ${memberId}`;
-    } catch (err) {
-        throw new Error(`Failed to place order: ${err.message}`);
-    }
 };
