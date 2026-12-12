@@ -46,8 +46,13 @@ def verify_orders(psql):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--http", action="store_true", help="Exercise checkout through the Express routes")
+    checks = parser.add_mutually_exclusive_group()
+    checks.add_argument("--http", action="store_true", help="Exercise checkout through the Express routes")
+    checks.add_argument("--browser", action="store_true", help="Exercise checkout through Edge")
+    parser.add_argument("--original", action="store_true", help="Capture the preserved checkout before the changes")
     options = parser.parse_args()
+    if options.original and not options.browser:
+        parser.error("--original requires --browser")
 
     with socket.socket() as reservation:
         reservation.bind(("127.0.0.1", 0))
@@ -84,12 +89,18 @@ def main():
             )
             psql("-f", ROOT / "functions_and_stored_procedures.sql")
             psql("-f", ROOT / "docs" / "fixtures" / "checkout.sql")
-            if options.http:
+            if options.http or options.browser:
                 env.update(
                     DATABASE_URL=f"postgresql://{USER}:{password}@127.0.0.1:{port}/postgres",
                     JWT_SECRET_KEY=secrets.token_urlsafe(32),
                 )
-                checked("node", ROOT / "scripts" / "checkout-http.cjs", cwd=ROOT, env=env)
+                if options.original:
+                    env.update(
+                        P04_APP_SOURCE=str(ROOT.parent / "original" / "source"),
+                        NODE_PATH=str(ROOT / "node_modules"),
+                    )
+                script = "checkout-browser.cjs" if options.browser else "checkout-http.cjs"
+                checked("node", ROOT / "scripts" / script, cwd=ROOT, env=env)
             else:
                 verify_orders(psql)
         finally:

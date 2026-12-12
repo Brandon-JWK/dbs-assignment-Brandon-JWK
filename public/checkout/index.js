@@ -1,137 +1,84 @@
-window.addEventListener('DOMContentLoaded', () => {
-  const token = localStorage.getItem('token');
-  const memberId = localStorage.getItem('memberId');
-
-  if (!token || !memberId) {
-    alert('Please log in first.');
-    window.location.href = '/login.html';
-    return;
-  }
-
-  const placeOrderButton = document.getElementById('place-order-button');
-  placeOrderButton.disabled = true; // disable until we know cart state
-
-  // Load summary and enable/disable button accordingly
-  fetchCheckoutSummary(memberId, token).then(hasItems => {
-    placeOrderButton.disabled = !hasItems;
-  });
-
-  placeOrderButton.addEventListener('click', async () => {
-    // Guard in case cart becomes empty between load and click
-    if (!window.__cartHasItems) {
-      alert('Your cart is empty. Add items before placing an order.');
-      return;
+async function readResponse(response) {
+    const body = await response.json();
+    if (!response.ok) {
+        const error = new Error(body.error || 'Checkout is temporarily unavailable.');
+        error.code = body.code;
+        error.status = response.status;
+        throw error;
     }
-    try {
-      const body = await placeOrder(memberId, token);
-      alert(body.message);
-      window.location.href = '/order/index.html';
-    } catch (err) {
-      // Handle known empty-cart error from backend
-      if (err.code === 'EMPTY_CART' || /cart is empty/i.test(err.message)) {
-        alert('Your cart is empty. Add items before placing an order.');
-        // Optional: disable button again
-        placeOrderButton.disabled = true;
-        return;
-      }
-      console.error('Error placing order:', err);
-      alert(err.message || 'Failed to place order.');
-    }
-  });
-});
-
-// ---------- helpers ----------
-
-function authHeaders(token) {
-  return { Authorization: `Bearer ${token}` };
+    return body;
 }
 
-async function handleJson(resp) {
-  let body = {};
-  try { body = await resp.json(); } catch {}
-  if (!resp.ok) {
-    const err = new Error(body?.error || `HTTP ${resp.status}`);
-    err.status = resp.status;
-    if (body?.code) err.code = body.code; // e.g., EMPTY_CART
-    throw err;
-  }
-  return body;
-}
+const money = amount => '$' + Number(amount).toFixed(2);
 
-function money(n) {
-  const num = Number(n);
-  return isNaN(num) ? '0.00' : num.toFixed(2);
-}
+function startCheckout() {
+    const token = localStorage.getItem('token');
+    const memberId = localStorage.getItem('memberId');
+    if (!token || !memberId) return;
 
-// ---------- summary ----------
+    const headers = { Authorization: 'Bearer ' + token };
+    const memberPath = encodeURIComponent(memberId);
+    const button = document.getElementById('place-order-button');
+    const summaryTitle = document.getElementById('summary-title');
+    const summaryMessage = document.getElementById('summary-message');
+    const totals = document.getElementById('checkout-totals');
+    const discounts = document.getElementById('discounts');
+    const orderResult = document.getElementById('order-result');
+    const viewOrders = document.getElementById('view-orders');
 
-async function fetchCheckoutSummary(memberId, token) {
-  const summaryDiv = document.getElementById('checkout-summary');
-  summaryDiv.innerHTML = 'Loading...';
-
-  try {
-    // Keep your existing route shape
-    const body = await fetch(`/checkout/${memberId}`, { headers: authHeaders(token) }).then(handleJson);
-
-    const summary = body.checkoutSummary;
-    // Safely parse values
-    const subtotal = money(summary.subtotal || 0);
-    const discount = money(summary.productDiscountTotal || 0);
-    const shipping = money(summary.shippingCost || 0);
-    const total = money(summary.finalTotal || 0);
-
-    let discountsHtml = '';
-    if (Array.isArray(summary.appliedDiscounts) && summary.appliedDiscounts.length > 0) {
-      discountsHtml = `
-        <p><strong>Applied Discounts:</strong></p>
-        <ul>${summary.appliedDiscounts.map(desc => `<li>${desc}</li>`).join('')}</ul>
-      `;
-    } else {
-      discountsHtml = `<p><em>No discounts applied</em></p>`;
+    async function refreshSummary() {
+        totals.hidden = true;
+        discounts.hidden = true;
+        summaryMessage.hidden = false;
+        summaryMessage.textContent = 'Loading summary…';
+        try {
+            const { checkoutSummary: summary } = await fetch('/checkout/' + memberPath, { headers }).then(readResponse);
+            document.getElementById('subtotal').textContent = money(summary.subtotal);
+            document.getElementById('discount').textContent = Number(summary.productDiscountTotal)
+                ? '−' + money(summary.productDiscountTotal) : money(0);
+            document.getElementById('shipping').textContent = money(summary.shippingCost);
+            document.getElementById('estimate').textContent = money(summary.finalTotal);
+            discounts.replaceChildren(...summary.appliedDiscounts.map(description => {
+                const item = document.createElement('li');
+                item.textContent = description;
+                return item;
+            }));
+            discounts.hidden = !discounts.childElementCount;
+            summaryMessage.hidden = true;
+            totals.hidden = false;
+            button.disabled = false;
+        } catch (error) {
+            summaryMessage.textContent = error.status === 404
+                ? 'Your cart is empty.'
+                : 'Couldn’t load the order summary. Return to your cart or reload this page.';
+            button.disabled = true;
+        }
     }
 
-    summaryDiv.innerHTML = `
-      <p><strong>Subtotal:</strong> $${subtotal}</p>
-      ${discountsHtml}
-      <p><strong>Product Discounts:</strong> -$${discount}</p>
-      <p><strong>Shipping Cost:</strong> $${shipping}</p>
-      <hr>
-      <p><strong>Total:</strong> $${total}</p>
-    `;
+    button.addEventListener('click', async () => {
+        button.disabled = true;
+        button.textContent = 'Placing order…';
+        try {
+            const outcome = await fetch('/checkout/place-order/' + memberPath, { method: 'POST', headers })
+                .then(readResponse);
+            orderResult.textContent = outcome.message;
+            orderResult.dataset.tone = 'success';
+            viewOrders.hidden = false;
+        } catch (error) {
+            orderResult.textContent = error.code === 'NO_ITEMS_ORDERED' || error.code === 'EMPTY_CART'
+                ? error.message
+                : 'We couldn’t confirm the result. Check your orders and cart before trying again.';
+            orderResult.dataset.tone = 'warning';
+            viewOrders.hidden = false;
+        }
+        summaryTitle.textContent = 'Remaining cart';
+        orderResult.hidden = false;
+        orderResult.focus();
+        await refreshSummary();
+        button.textContent = 'Place order';
+    });
 
-    window.__cartHasItems = true;
-    return true; // has items
-  } catch (err) {
-    // If the backend sends 404/empty cart message, show a friendly message and keep button disabled
-    console.warn('Checkout summary load failed:', err);
-    if (err.status === 404 || /cart is empty/i.test(err.message)) {
-      summaryDiv.innerHTML = `<p>Your cart is empty.</p>`;
-    } else {
-      summaryDiv.textContent = `Failed to load summary: ${err.message}`;
-    }
-    window.__cartHasItems = false;
-    return false; // no items
-  }
+    refreshSummary();
 }
 
-// ---------- place order ----------
-
-async function placeOrder(memberId, token) {
-  // Keep your existing route shape
-  const resp = await fetch(`/checkout/place-order/${memberId}`, {
-    method: 'POST',
-    headers: authHeaders(token)
-  });
-
-  let body = {};
-  try { body = await resp.json(); } catch {}
-
-  if (!resp.ok) {
-    const err = new Error(body?.error || `HTTP ${resp.status}`);
-    err.status = resp.status;
-    if (body?.code) err.code = body.code; // e.g., EMPTY_CART
-    throw err;
-  }
-
-  return body;
-}
+startCheckout();

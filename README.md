@@ -1,4 +1,6 @@
-# DBS
+# E-Commerce & Inventory Management
+
+This is a portfolio revamp of the Database Systems school project. The first update clarifies which items were ordered and which stayed in the cart. See the [checkout review](docs/CHECKOUT.md) to start a disposable PostgreSQL database and try the fictional demos.
 
 This web application simulates an online shopping platform with the following core features:
 - Product browsing
